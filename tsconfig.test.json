@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "useDefineForClassFields": true,
+    "types": ["node"],
+    "outDir": "out/ts-test"
+  },
+  // Only the tests (plus the `window.api` declaration) are roots; the modules
+  // they import are type-checked transitively. Listing `src/preload/index.ts`
+  // here would shadow `index.d.ts` and hide the global `window.api` type.
+  "include": ["tests/**/*", "src/preload/index.d.ts", "vitest.config.ts"]
+}
