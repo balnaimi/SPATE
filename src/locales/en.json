@@ -249,7 +249,7 @@
     },
     "about": {
       "title": "About SPATE",
-      "description": "A calm Linux desktop download manager powered by aria2.",
+      "description": "SPATE stands for Stable Parallel Accelerated Transfer Engine, a calm Linux desktop download manager powered by aria2.",
       "version": "Version",
       "engine": "aria2 engine",
       "license": "License",

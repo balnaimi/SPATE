@@ -58,9 +58,10 @@ linux:
   target:
     - AppImage
   category: Network
-  synopsis: A calm Linux desktop download manager powered by aria2
+  synopsis: Stable Parallel Accelerated Transfer Engine
   description: >-
-    SPATE is a desktop download manager for Linux built on aria2. It supports
+    SPATE (Stable Parallel Accelerated Transfer Engine) is a desktop download manager
+    for Linux built on aria2. It supports
     HTTP, HTTPS, FTP, SFTP, BitTorrent, and Metalink, and ships with complete
     English and Arabic interfaces.
   syncDesktopName: true
@@ -69,7 +70,7 @@ linux:
   desktop:
     entry:
       Name: SPATE
-      Comment: A calm Linux desktop download manager powered by aria2
+      Comment: Stable Parallel Accelerated Transfer Engine
       Keywords: download;aria2;bittorrent;metalink;torrent;
 
 appImage:

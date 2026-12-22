@@ -16,6 +16,11 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Changed
+
+- Expanded the SPATE name throughout the app, website, package metadata, and
+  documentation: **S**table **P**arallel **A**ccelerated **T**ransfer **E**ngine.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added

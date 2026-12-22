@@ -2,7 +2,7 @@
   "name": "spate",
   "productName": "SPATE",
   "version": "1.0.0",
-  "description": "A calm Linux desktop download manager powered by aria2, with English and Arabic interfaces.",
+  "description": "SPATE (Stable Parallel Accelerated Transfer Engine) is a calm Linux desktop download manager powered by aria2, with English and Arabic interfaces.",
   "main": "./out/main/index.js",
   "desktopName": "spate.desktop",
   "author": "balnaimi <bghub@balnaimi.com>",

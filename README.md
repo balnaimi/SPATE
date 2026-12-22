@@ -1,8 +1,8 @@
 <div align="center">
   <img src="site/assets/logo.svg" width="84" height="84" alt="SPATE logo" />
   <h1>SPATE</h1>
-  <p><strong>Every download, one calm flow.</strong></p>
-  <p>A calm Linux desktop download manager powered by aria2.</p>
+  <p><strong>Stable Parallel Accelerated Transfer Engine</strong></p>
+  <p>Every download, one calm flow.</p>
   <p>
     <a href="https://github.com/balnaimi/SPATE/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/balnaimi/SPATE?style=flat-square&color=0e7c7b" /></a>
     <a href="https://github.com/balnaimi/SPATE/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/balnaimi/SPATE/actions/workflows/ci.yml/badge.svg" /></a>

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "SPATE — Every download, one calm flow",
-    "description": "SPATE is a calm Linux desktop download manager powered by aria2. HTTP, FTP, SFTP, BitTorrent, and Metalink in a clear, bilingual interface."
+    "description": "SPATE (Stable Parallel Accelerated Transfer Engine) is a calm Linux desktop download manager powered by aria2, with English and Arabic interfaces."
   },
   "nav": {
     "skip": "Skip to content",
@@ -21,7 +21,7 @@
     "switch": "Switch theme"
   },
   "hero": {
-    "eyebrow": "Linux desktop download manager · powered by aria2",
+    "eyebrow": "Stable Parallel Accelerated Transfer Engine",
     "title": "Every download, one calm flow.",
     "body": "SPATE turns aria2's raw speed into a calm, bilingual desktop experience. Queue, pause, and finish anything — from one file to a whole torrent — without the noise.",
     "download": "Download for Linux",
