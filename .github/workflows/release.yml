@@ -1,0 +1,169 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish AppImage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          npm ci || {
+            echo "::warning::npm ci rejected package-lock.json; falling back to npm install"
+            npm install --no-audit --no-fund
+          }
+
+      - name: Check that the tag matches package.json
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$VERSION" != "$PACKAGE_VERSION" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${PACKAGE_VERSION}"
+            exit 1
+          fi
+          node scripts/changelog-section.mjs "$VERSION" >/dev/null
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - name: Build bundled aria2
+        run: bash scripts/build_aria2.sh
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Test
+        run: npm test
+
+      - name: Build AppImage
+        run: env -u GITHUB_TOKEN -u GH_TOKEN npm run package:linux
+
+      - name: Verify the packaged AppImage
+        run: |
+          set -euo pipefail
+          ASSET_NAME="spate-${VERSION}.AppImage"
+          APPIMAGE="release/${ASSET_NAME}"
+          test -f "$APPIMAGE" || { echo "::error::missing ${ASSET_NAME}"; exit 1; }
+          APPIMAGE="$(realpath "$APPIMAGE")"
+          SIZE="$(stat -c%s "$APPIMAGE")"
+          if [ "$SIZE" -lt 50000000 ]; then
+            echo "::error::AppImage is suspiciously small ($SIZE bytes)"
+            exit 1
+          fi
+
+          WORK="$(mktemp -d)"
+          ( cd "$WORK" && "$APPIMAGE" --appimage-extract >/dev/null )
+          ROOT="$WORK/squashfs-root"
+          RES="$ROOT/resources"
+
+          test -x "$RES/aria2c" || { echo "::error::bundled aria2c is missing"; exit 1; }
+          ( cd "$RES" && LD_LIBRARY_PATH=. ./aria2c --version | head -n1 )
+          test -f "$RES/NOTICE" || { echo "::error::NOTICE is missing from the AppImage"; exit 1; }
+          test -f "$RES/LICENSE" || { echo "::error::LICENSE is missing from the AppImage"; exit 1; }
+          grep -aq "Content-Security-Policy" "$RES/app.asar" \
+            || { echo "::error::the packaged renderer has no Content-Security-Policy"; exit 1; }
+          find "$ROOT" -maxdepth 1 -name '*.desktop' -print -quit | grep -q . \
+            || { echo "::error::desktop entry is missing"; exit 1; }
+          find "$ROOT" -maxdepth 1 -name '*.png' -print -quit | grep -q . \
+            || { echo "::error::app icon is missing"; exit 1; }
+          echo "AppImage verification passed"
+
+      # The GUI needs libraries that a bare container does not ship. This step
+      # is best effort and reports a warning instead of blocking the release.
+      - name: Smoke test the GUI (best effort)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          APPIMAGE="$(realpath "release/spate-${VERSION}.AppImage")"
+          export DEBIAN_FRONTEND=noninteractive
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            sudo apt-get update -qq || true
+            sudo apt-get install -y -qq xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxshmfence1 \
+              || sudo apt-get install -y -qq xvfb libgtk-3-0 libnss3 libasound2 libgbm1 libxshmfence1 || true
+          fi
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            echo "::warning::xvfb is unavailable; skipping the GUI smoke test"
+            exit 0
+          fi
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          export HOME="$(mktemp -d)"
+          xvfb-run -a "$APPIMAGE" --no-sandbox --disable-gpu --disable-dev-shm-usage > /tmp/spate-app.log 2>&1 &
+          APP_PID=$!
+          ok=0
+          for _ in $(seq 1 30); do
+            sleep 2
+            if ! kill -0 "$APP_PID" 2>/dev/null; then break; fi
+            if find "$HOME/.config" -name settings.json -print -quit 2>/dev/null | grep -q . && pgrep -x aria2c >/dev/null; then
+              ok=1
+              break
+            fi
+          done
+          kill "$APP_PID" 2>/dev/null || true
+          wait "$APP_PID" 2>/dev/null || true
+          if [ "$ok" != "1" ]; then
+            echo "::warning::the GUI did not come up in this container; see the log below"
+            tail -n 50 /tmp/spate-app.log || true
+            exit 0
+          fi
+          if grep -qiE "content security policy|refused to (execute|load|apply)" /tmp/spate-app.log; then
+            echo "::error::Content-Security-Policy violations in the packaged renderer"
+            grep -iE "content security policy|refused to" /tmp/spate-app.log | head -n 20
+            exit 1
+          fi
+          echo "GUI smoke test passed: window alive, aria2c running, no CSP violations"
+
+      - name: Generate checksum and release notes
+        run: |
+          set -euo pipefail
+          ASSET_NAME="spate-${VERSION}.AppImage"
+          (cd release && sha256sum "$ASSET_NAME" > "$ASSET_NAME.sha256")
+          node scripts/changelog-section.mjs "$VERSION" > release-notes.md
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          ASSET_NAME="spate-${VERSION}.AppImage"
+          PRERELEASE=""
+          case "$VERSION" in
+            *-*) PRERELEASE="--prerelease" ;;
+          esac
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "SPATE v${VERSION}" --notes-file release-notes.md
+            gh release upload "$TAG" "release/${ASSET_NAME}" "release/${ASSET_NAME}.sha256" --clobber
+          else
+            gh release create "$TAG" \
+              "release/${ASSET_NAME}" \
+              "release/${ASSET_NAME}.sha256" \
+              --title "SPATE v${VERSION}" \
+              --notes-file release-notes.md \
+              --verify-tag \
+              $PRERELEASE
+          fi

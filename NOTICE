@@ -1,0 +1,96 @@
+SPATE — third-party notices
+===========================
+
+SPATE itself is licensed under the MIT License; see LICENSE.
+
+The AppImage also contains the third-party components listed below. Those
+components remain under their own licenses, which apply to them and not to
+SPATE. Nothing here changes the terms of any third-party license.
+
+--------------------------------------------------------------------------------
+aria2 — the download engine
+--------------------------------------------------------------------------------
+
+  Component:  aria2c and its shared libraries (bundled under resources/)
+  Homepage:   https://aria2.github.io/
+  License:    GNU General Public License, version 2 or later (GPL-2.0-or-later)
+  License:    https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+  SPATE does not link aria2 into its own program: it starts aria2c as a
+  separate process and talks to it over a loopback JSON-RPC socket. The engine
+  is redistributed unmodified from the distribution package selected by
+  scripts/build_aria2.sh. The exact engine version is printed by
+  `aria2c --version` and is shown in the app's diagnostic log.
+
+  Corresponding source for the bundled engine:
+    https://github.com/aria2/aria2
+
+  Written offer: the complete corresponding source code for the bundled aria2
+  build is available from the project repository on request. Contact
+  bghub@balnaimi.com and include the SPATE version you installed.
+
+--------------------------------------------------------------------------------
+Shared libraries bundled next to the engine
+--------------------------------------------------------------------------------
+
+scripts/build_aria2.sh copies every non-glibc library that the packaged aria2c
+needs. Depending on the build host these may include:
+
+  libaria2.so.0        aria2              GPL-2.0-or-later
+  libcares.so.2        c-ares             MIT
+  libcrypto.so.3       OpenSSL            Apache-2.0
+  libffi.so.8          libffi             MIT
+  libgmp.so.10         GNU MP             LGPL-3.0-or-later
+  libgnutls.so.30      GnuTLS             LGPL-2.1-or-later
+  libhogweed.so.6      Nettle             LGPL-3.0-or-later
+  libidn2.so.0         libidn2            LGPL-3.0-or-later
+  liblzma.so.5         XZ Utils           0BSD / public domain
+  libnettle.so.8       Nettle             LGPL-3.0-or-later
+  libp11-kit.so.0      p11-kit            BSD-3-Clause
+  libsqlite3.so.0      SQLite             Public domain
+  libssh2.so.1         libssh2            BSD-3-Clause
+  libtasn1.so.6        libtasn1           LGPL-2.1-or-later
+  libunistring.so.5    GNU libunistring   LGPL-3.0-or-later
+  libxml2.so.2         libxml2            MIT
+  libz.so.1            zlib               Zlib
+  libzstd.so.1         Zstandard          BSD-3-Clause
+
+Full license texts for these projects ship with their source packages and are
+published on each project's homepage.
+
+--------------------------------------------------------------------------------
+Application libraries
+--------------------------------------------------------------------------------
+
+The packaged renderer includes the following open-source libraries:
+
+  React, React DOM                 MIT
+  i18next                           MIT
+  react-i18next                     MIT
+  ws                                MIT
+  lucide-react                      ISC
+  Inter                             SIL Open Font License 1.1
+  Sora                              SIL Open Font License 1.1
+  Noto Sans Arabic                  SIL Open Font License 1.1
+
+Their license texts are available from their respective packages and project
+repositories.
+
+--------------------------------------------------------------------------------
+Electron and Chromium
+--------------------------------------------------------------------------------
+
+SPATE is built with Electron, which bundles Chromium and Node.js:
+
+  Electron             MIT
+  Chromium             BSD-3-Clause and others
+  Node.js              MIT
+
+Their license texts are included in the Electron distribution and are
+available at https://github.com/electron/electron/blob/main/LICENSE
+
+--------------------------------------------------------------------------------
+Contact
+--------------------------------------------------------------------------------
+
+Questions about these notices can be sent to bghub@balnaimi.com.

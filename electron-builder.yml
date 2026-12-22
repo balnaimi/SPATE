@@ -1,0 +1,76 @@
+appId: com.balnaimi.spate
+productName: SPATE
+copyright: Copyright © 2026 balnaimi
+
+directories:
+  buildResources: build
+  output: release
+
+# Only the built app and its production dependencies belong in the asar.
+files:
+  - '!**/*.map'
+  - '!src/**'
+  - '!tests/**'
+  - '!scripts/**'
+  - '!site/**'
+  - '!coverage/**'
+  - '!resources/**'
+  - '!build/**'
+  - '!release/**'
+  - '!dist/**'
+  - '!.github/**'
+  - '!.cache/**'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!vitest.config.ts'
+  - '!eslint.config.mjs'
+  - '!tsconfig.json'
+  - '!tsconfig.*.json'
+  - '!.prettierrc'
+  - '!.prettierignore'
+  - '!.editorconfig'
+  - '!.gitignore'
+  - '!.gitattributes'
+  - '!.nvmrc'
+  - '!.npmrc'
+  - '!.npm-cache/**'
+  - '!.npm-logs/**'
+  - '!.electron-cache/**'
+  - '!.electron-builder-cache/**'
+  - '!**/*.md'
+
+asar: true
+npmRebuild: false
+
+extraResources:
+  - from: build/icon.png
+    to: icon.png
+  - from: LICENSE
+    to: LICENSE
+  - from: NOTICE
+    to: NOTICE
+  - from: resources
+    to: .
+    filter:
+      - 'aria2c'
+      - 'lib*.so*'
+
+linux:
+  target:
+    - AppImage
+  category: Network
+  synopsis: A calm Linux desktop download manager powered by aria2
+  description: >-
+    SPATE is a desktop download manager for Linux built on aria2. It supports
+    HTTP, HTTPS, FTP, SFTP, BitTorrent, and Metalink, and ships with complete
+    English and Arabic interfaces.
+  syncDesktopName: true
+  icon: build/icons
+  executableName: spate
+  desktop:
+    entry:
+      Name: SPATE
+      Comment: A calm Linux desktop download manager powered by aria2
+      Keywords: download;aria2;bittorrent;metalink;torrent;
+
+appImage:
+  artifactName: spate-${version}.${ext}

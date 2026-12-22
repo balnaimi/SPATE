@@ -1,0 +1,32 @@
+# Dependencies and build output
+node_modules/
+out/
+dist/
+release/
+coverage/
+*.tsbuildinfo
+
+# Local caches and credentials (never commit)
+.cache/
+.env
+.env.*
+.npmrc
+.npm-cache/
+.npm-logs/
+.electron-cache/
+.electron-builder-cache/
+.playwright-browsers/
+.github-token
+.git-credentials
+
+# Bundled download engine (built by CI/release)
+resources/aria2c
+resources/lib*.so*
+
+# Local logs and tooling
+*.log
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+*.pyc

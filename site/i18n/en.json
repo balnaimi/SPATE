@@ -1,0 +1,132 @@
+{
+  "meta": {
+    "title": "SPATE — Every download, one calm flow",
+    "description": "SPATE is a calm Linux desktop download manager powered by aria2. HTTP, FTP, SFTP, BitTorrent, and Metalink in a clear, bilingual interface."
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "home": "SPATE home",
+    "main": "Main navigation",
+    "features": "Features",
+    "gallery": "Gallery",
+    "download": "Download",
+    "source": "Source",
+    "language": "Arabic",
+    "switchLanguage": "Switch to Arabic"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "switch": "Switch theme"
+  },
+  "hero": {
+    "eyebrow": "Linux desktop download manager · powered by aria2",
+    "title": "Every download, one calm flow.",
+    "body": "SPATE turns aria2's raw speed into a calm, bilingual desktop experience. Queue, pause, and finish anything — from one file to a whole torrent — without the noise.",
+    "download": "Download for Linux",
+    "source": "View on GitHub",
+    "meta": "Free and open source · MIT License · AppImage",
+    "worksWith": "Works with",
+    "imageAlt": "SPATE's downloads window with active transfers and a live speed chart"
+  },
+  "stats": {
+    "label": "At a glance",
+    "engine": "Engine",
+    "protocols": "Protocols",
+    "license": "License"
+  },
+  "features": {
+    "eyebrow": "Why SPATE",
+    "title": "A serious engine, without the rough edges.",
+    "body": "aria2 does the heavy lifting. SPATE gives it a considered home that is fast to read, easy to steer, and quiet when you need it to be.",
+    "items": {
+      "engine": {
+        "title": "aria2 at full strength",
+        "body": "HTTP, HTTPS, FTP, SFTP, BitTorrent, and Metalink, with segmented transfers, retries, and torrents that carry their metadata."
+      },
+      "queue": {
+        "title": "A queue you can read",
+        "body": "Active, queued, finished, and failed downloads in one clean list. Search, pause, retry, or clear without digging."
+      },
+      "schedule": {
+        "title": "Speed on a schedule",
+        "body": "Set download and upload limits, or let time-of-day rules change bandwidth automatically."
+      },
+      "language": {
+        "title": "English first. Arabic one switch away.",
+        "body": "A complete right-to-left layout. Interface labels live in locale files, not inside components."
+      },
+      "preflight": {
+        "title": "Checks before the first byte",
+        "body": "SPATE reads torrent contents, notices files already on disk, and never promises a resume that cannot happen."
+      },
+      "private": {
+        "title": "Private by default",
+        "body": "No accounts and no telemetry. The engine listens on loopback only, behind a strict CSP and validated IPC."
+      }
+    }
+  },
+  "gallery": {
+    "eyebrow": "A closer look",
+    "title": "Everything in its place.",
+    "body": "The details stay out of the way until you need them. Open settings, tune the engine, or read exactly what happened in the log.",
+    "imageAlt": "SPATE settings showing download folder, behavior, and performance controls",
+    "bullets": {
+      "settings": "Download folder, concurrency, limits, and schedules in one place.",
+      "diagnostics": "A diagnostic log built for real support questions.",
+      "language": "A mirrored interface that reads naturally in Arabic."
+    }
+  },
+  "download": {
+    "eyebrow": "Get SPATE",
+    "title": "Ready when you are.",
+    "body": "Grab the latest AppImage from GitHub Releases and run it on any modern x86_64 Linux desktop.",
+    "latest": "Latest release",
+    "panelTitle": "SPATE for Linux",
+    "platform": "Linux x86_64 · AppImage",
+    "primary": "Download AppImage",
+    "checksum": "SHA-256 checksum",
+    "notes": "Release notes",
+    "quiet": "No installer. No account. Just an AppImage.",
+    "terminalTitle": "From a terminal",
+    "terminalHint": "Once the AppImage is in your Downloads folder:",
+    "steps": {
+      "executable": "Make it executable",
+      "run": "Run it",
+      "verify": "Verify the checksum"
+    }
+  },
+  "open": {
+    "eyebrow": "Open source",
+    "title": "Built in the open.",
+    "body": "SPATE is MIT licensed. The code, the website, and every release live on GitHub, with a changelog for every version.",
+    "repo": "Browse the repository",
+    "repoBody": "Source, issues, and everything in between.",
+    "issues": "Report an issue",
+    "issuesBody": "Found a bug or a rough edge? Tell us.",
+    "changelog": "Read the changelog",
+    "changelogBody": "Every release, with the details.",
+    "releases": "See all releases",
+    "releasesBody": "AppImage builds and checksums."
+  },
+  "footer": {
+    "tagline": "A calm flow for every download.",
+    "product": "Product",
+    "project": "Project",
+    "contact": "Contact",
+    "releases": "Releases",
+    "source": "Source",
+    "issues": "Issues",
+    "changelog": "Changelog",
+    "license": "License",
+    "notice": "Third-party notices",
+    "discussions": "Discussions",
+    "rights": "SPATE is MIT licensed. Built on aria2 (GPL-2.0)."
+  },
+  "common": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyCommand": "Copy command"
+  }
+}
