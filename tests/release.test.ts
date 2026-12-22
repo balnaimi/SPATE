@@ -45,8 +45,9 @@ describe('changelog section extractor', () => {
       [join(root, 'scripts/changelog-section.mjs'), pkg.version],
       { cwd: root, encoding: 'utf8' }
     )
-    expect(output).toContain('### Added')
-    expect(output).not.toContain('## [1.0.0]')
+    expect(output).toMatch(/^### /m)
+    expect(output).toMatch(/^- /m)
+    expect(output).not.toContain(`## [${pkg.version}]`)
   })
 
   it('fails loudly for a version that has no section', () => {
