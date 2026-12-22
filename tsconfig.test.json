@@ -19,5 +19,5 @@
   // Only the tests (plus the `window.api` declaration) are roots; the modules
   // they import are type-checked transitively. Listing `src/preload/index.ts`
   // here would shadow `index.d.ts` and hide the global `window.api` type.
-  "include": ["tests/**/*", "src/preload/index.d.ts", "vitest.config.ts"]
+  "include": ["tests/**/*", "src/preload/index.d.ts", "vitest.config.mts"]
 }

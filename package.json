@@ -18,7 +18,7 @@
     "email": "bghub@balnaimi.com"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24.15.0"
   },
   "scripts": {
     "dev": "electron-vite dev",
@@ -46,39 +46,39 @@
     "changelog:section": "node scripts/changelog-section.mjs"
   },
   "dependencies": {
-    "ws": "^8.18.0"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/noto-sans-arabic": "^5.3.1",
     "@fontsource-variable/sora": "^5.3.1",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/jsdom": "^30.0.0",
-    "@types/node": "^22.10.0",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.5",
-    "@types/ws": "^8.5.12",
-    "@vitejs/plugin-react": "^5.2.0",
-    "@vitest/coverage-v8": "^4.1.11",
-    "electron": "^44.0.0",
-    "electron-builder": "^26.15.3",
-    "electron-vite": "^5.0.0",
-    "eslint": "^10.10.0",
-    "eslint-config-prettier": "^10.1.8",
-    "globals": "^17.12.0",
-    "i18next": "^26.4.0",
-    "jsdom": "^30.0.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.1",
+    "electron-vite": "^6.0.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.1",
+    "i18next": "^27.2.16",
+    "jsdom": "^31.3.0",
     "lucide-react": "^1.95.0",
-    "prettier": "^3.9.6",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-i18next": "^17.0.12",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.4",
     "sharp": "^0.35.6",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.70.0",
-    "vite": "^7.3.6",
-    "vitest": "^4.1.11"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }

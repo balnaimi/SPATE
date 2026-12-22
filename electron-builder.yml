@@ -21,7 +21,7 @@ files:
   - '!.github/**'
   - '!.cache/**'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!vitest.config.ts'
+  - '!vitest.config.{ts,mts}'
   - '!eslint.config.mjs'
   - '!tsconfig.json'
   - '!tsconfig.*.json'

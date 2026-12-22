@@ -12,7 +12,7 @@ contributions should keep it that way.
 
 ## Development setup
 
-SPATE targets Linux and Node.js 22 or newer.
+SPATE targets Linux and Node.js 24.15 or newer (matching the Node.js 24 runtime bundled with Electron 45).
 
 ```bash
 git clone https://github.com/balnaimi/SPATE.git
@@ -25,6 +25,10 @@ npm run dev
 
 A system `aria2c` can be used during development with `ARIA2C_PATH=/path/to/aria2c`.
 The release build always uses the bundled engine.
+
+The project keeps `typescript` on the newest release supported by the current
+`typescript-eslint`, and `@types/node` on the Node.js major that Electron ships.
+Update those two together with Electron and lint upgrades.
 
 Useful commands:
 

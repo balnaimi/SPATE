@@ -110,13 +110,14 @@ jobs:
           fi
           export APPIMAGE_EXTRACT_AND_RUN=1
           export HOME="$(mktemp -d)"
+          export XDG_CONFIG_HOME="$HOME/.config"
           xvfb-run -a "$APPIMAGE" --no-sandbox --disable-gpu --disable-dev-shm-usage > /tmp/spate-app.log 2>&1 &
           APP_PID=$!
           ok=0
           for _ in $(seq 1 30); do
             sleep 2
             if ! kill -0 "$APP_PID" 2>/dev/null; then break; fi
-            if find "$HOME/.config" -name settings.json -print -quit 2>/dev/null | grep -q . && pgrep -x aria2c >/dev/null; then
+            if find "$XDG_CONFIG_HOME" -name settings.json -print -quit 2>/dev/null | grep -q . && pgrep -x aria2c >/dev/null; then
               ok=1
               break
             fi

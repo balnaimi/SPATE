@@ -73,7 +73,7 @@ locale, and fails if Arabic text appears anywhere outside those translation file
 
 ## Build from source
 
-Requires Linux, Node.js 22 or newer, and npm.
+Requires Linux, Node.js 24.15 or newer, and npm. Electron 45 bundles Node.js 24.
 
 ```bash
 git clone https://github.com/balnaimi/SPATE.git

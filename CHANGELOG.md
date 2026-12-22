@@ -16,6 +16,21 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Changed
+
+- Refreshed all direct dependencies to their newest stable compatible releases,
+  including Electron 45.8.2 (Chromium 156, Node.js 24.24), Vite 8.4.5,
+  electron-vite 6.0.0, Vitest 5.1.2, jsdom 31.3.0, i18next 27.2.16,
+  react-i18next 18.0.4, electron-builder 26.18.1, and TypeScript 6.0.3.
+  TypeScript 7.1.2 is not yet supported by the current typescript-eslint.
+- Raised the development and CI baseline to Node.js 24.15, with Node.js 24 type
+  definitions matching the runtime bundled with Electron 45.
+
+### Fixed
+
+- The packaged GUI smoke test now isolates its XDG config directory and looks for
+  settings in that same path, so a real startup is verified reliably.
+
 ## [1.0.1] - 2026-12-22
 
 ### Changed
