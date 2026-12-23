@@ -16,6 +16,68 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Added
+
+- Persist completed and failed download history across restarts, capped and
+  deduplicated locally, with clear-finished and per-item removal.
+- Add optional per-download HTTP/FTP/SFTP credentials and an SFTP private-key
+  picker in the Add dialog.
+- Add queue reordering for waiting and paused downloads.
+- Add keyboard shortcuts for new download, search, and settings.
+- Make category folders editable from Settings, with validation against
+  path-traversal and separator characters.
+- Show a Seeding status for completed torrents that are still uploading.
+- Ask before removing an active or paused download with partial data, with an
+  option to delete the downloaded files too.
+- Disable tray-only settings when the desktop has no tray, and warn before
+  closing or quitting with unsaved Settings changes.
+- Add a Playwright Electron end-to-end suite covering real aria2 downloads,
+  retry, clipboard behavior, history persistence, accessibility with axe-core,
+  and the website in light/dark, English/Arabic, desktop/mobile modes.
+- Add architecture and testing documentation.
+
+### Changed
+
+- Retry now reuses the source URIs and download options saved when the transfer
+  was added instead of calling `aria2.getUris` on stopped results.
+- Queued and failed downloads show a name derived from the source URI; torrent
+  metadata pseudo-downloads are hidden once the real torrent exists.
+- The Add dialog finds URLs inside surrounding text, reports ignored lines, and
+  makes both input modes visible when both contain data.
+- The clipboard monitor ignores whatever was already on the clipboard at
+  startup; the Add dialog no longer pulls a clipboard URL in unless the toast
+  action is used.
+- Update checks propagate failures to the UI instead of falsely reporting that
+  the app is up to date.
+- Startup cleanup removes only stopped results captured from the previous
+  session, so a download that finishes just after launch is not purged.
+- Local/LAN probe failures keep the configured connection defaults instead of
+  forcing a single connection.
+- The bundled engine build script supports apt, dnf, pacman, and zypper.
+- Accessibility contrast tokens were raised for both the app and website; the
+  website gained a mobile navigation menu, a correctly named language switch,
+  and keyboard-focusable scrollable command blocks.
+- The release workflow now runs the end-to-end suite as a release gate.
+
+### Fixed
+
+- Retry of a failed HTTP download no longer surfaces aria2's
+  `No URI data is available for GID` error or leaves the row failed.
+- Clipboard URLs are no longer added alongside a torrent/metalink selected in
+  the Add dialog.
+- Failed rows use readable names and no longer duplicate identical raw error
+  messages.
+- The Add dialog no longer loses URLs embedded in prose.
+- The light and dark themes, status pills, and progress bars meet the tested
+  contrast and ARIA requirements.
+
+### Security
+
+- URL userinfo, credential options, and private-key paths are redacted from the
+  diagnostic log. Credentials entered in the Add dialog's authentication fields
+  are not stored in SPATE history; a credential-bearing source URL remains
+  sensitive local history data.
+
 ## [1.0.2] - 2026-12-22
 
 ### Changed

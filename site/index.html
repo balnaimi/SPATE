@@ -90,7 +90,12 @@
           <span>SPATE</span>
         </a>
 
-        <nav class="site-nav" aria-label="Main navigation" data-i18n-aria-label="nav.main">
+        <nav
+          class="site-nav"
+          id="site-nav"
+          aria-label="Main navigation"
+          data-i18n-aria-label="nav.main"
+        >
           <a href="#features" data-i18n="nav.features">Features</a>
           <a href="#gallery" data-i18n="nav.gallery">Gallery</a>
           <a class="nav-download" href="#download" data-i18n="nav.download">Download</a>
@@ -104,6 +109,31 @@
         </nav>
 
         <div class="header-actions">
+          <button
+            class="icon-button nav-toggle"
+            id="nav-toggle"
+            type="button"
+            aria-label="Menu"
+            data-i18n-aria-label="nav.menu"
+            title="Menu"
+            data-i18n-title="nav.menu"
+            aria-controls="site-nav"
+            aria-expanded="false"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+
           <button
             class="icon-button"
             id="theme-toggle"
@@ -138,8 +168,6 @@
             class="pill-button"
             id="language-toggle"
             type="button"
-            aria-label="Switch to Arabic"
-            data-i18n-aria-label="nav.switchLanguage"
             title="Switch to Arabic"
             data-i18n-title="nav.switchLanguage"
           >
@@ -543,7 +571,7 @@
                 </span>
                 <div class="command-line" dir="ltr">
                   <span class="prompt" aria-hidden="true">$</span>
-                  <code id="cmd-chmod">chmod +x spate-*.AppImage</code>
+                  <code id="cmd-chmod" tabindex="0">chmod +x spate-*.AppImage</code>
                   <button
                     class="copy-button"
                     type="button"
@@ -572,7 +600,7 @@
                 <span class="terminal-label" data-i18n="download.steps.run">Run it</span>
                 <div class="command-line" dir="ltr">
                   <span class="prompt" aria-hidden="true">$</span>
-                  <code id="cmd-run">./spate-*.AppImage</code>
+                  <code id="cmd-run" tabindex="0">./spate-*.AppImage</code>
                   <button
                     class="copy-button"
                     type="button"
@@ -603,7 +631,7 @@
                 </span>
                 <div class="command-line" dir="ltr">
                   <span class="prompt" aria-hidden="true">$</span>
-                  <code id="cmd-verify">sha256sum -c spate-*.AppImage.sha256</code>
+                  <code id="cmd-verify" tabindex="0">sha256sum -c spate-*.AppImage.sha256</code>
                   <button
                     class="copy-button"
                     type="button"

@@ -44,15 +44,23 @@ the AppImage.
 ## What it does
 
 - **One queue, clear states.** Active, queued, completed, and failed downloads live in one
-  list with search, pause, resume, retry, reveal, and clear actions.
-- **aria2, fully harnessed.** Segmented transfers, retries, timeouts, seeding controls,
-  torrent metadata, magnets, and metalink files.
+  list with search, pause, resume, retry, reorder, reveal, and clear actions. Completed and
+  failed history survives restarts.
+- **aria2, fully harnessed.** Segmented transfers, retries, timeouts, seeding status,
+  torrent metadata, magnets, and metalink files. Failed links retry from their stored source
+  and options instead of asking aria2 for data it no longer has.
 - **Smart pre-flight checks.** SPATE notices existing files, partial files, and the files
   inside a torrent before a download starts, and it reports when a resume is not possible.
+- **Authentication when you need it.** Optional per-download HTTP/FTP/SFTP credentials and an
+  SFTP private-key picker, with credentials redacted from the diagnostic log.
 - **Speed with a schedule.** Download and upload limits plus time-of-day rules that switch
   bandwidth automatically.
-- **A considerate desktop app.** Light, dark, and system themes; tray support; notifications;
-  clipboard monitoring; and a diagnostic log for real support questions.
+- **A considerate desktop app.** Light, dark, and system themes; tray support (or an explicit
+  fallback when the desktop has no tray); notifications; clipboard monitoring; keyboard
+  shortcuts; and a diagnostic log for real support questions.
+- **A queue you can shape.** Editable category folders, queue reordering, and a clear
+  confirmation before removing partial data. The app tells you what stays on disk and can
+  delete the downloaded files too.
 - **English by default, Arabic when you want it.** The interface and the website both ship
   with English and Arabic localization and right-to-left support.
 - **Private by design.** No telemetry, no accounts, loopback-only aria2 RPC, a strict
@@ -79,24 +87,45 @@ Requires Linux, Node.js 24.15 or newer, and npm. Electron 45 bundles Node.js 24.
 git clone https://github.com/balnaimi/SPATE.git
 cd SPATE
 npm ci
-sudo bash scripts/build_aria2.sh   # Debian/Ubuntu; or set ARIA2C_PATH to a system aria2c
+sudo bash scripts/build_aria2.sh   # apt, dnf, pacman, or zypper; or set ARIA2C_PATH
 npm run dev
 ```
+
+Electron 45 downloads its runtime on first use instead of during `npm ci`. If
+`npm run dev` or `npm run test:e2e` reports a missing Electron runtime, run
+`node node_modules/electron/install.js` once.
+
+The aria2 helper installs `aria2` with the distribution's package manager when it
+is missing. Debian/Ubuntu wrappers use `libaria2.so.0`, which the script bundles
+together with the other non-system shared libraries it needs. The release
+workflow builds that bundle on Ubuntu.
 
 Useful scripts:
 
 ```bash
-npm test             # unit and integration tests
+npm test             # unit, component, and integration tests
+npm run test:coverage # coverage report with configured floors
+npm run test:e2e     # real BrowserWindow + aria2 end-to-end tests
 npm run typecheck    # all TypeScript projects
 npm run lint         # ESLint
 npm run format:check # Prettier
 npm run build        # production renderer, preload, and main bundles
 npm run dist         # Linux AppImage (written to release/)
+npm run site:serve   # preview the website at http://127.0.0.1:4173/
 npm run gen:icon     # regenerate build/ icons from the SVG source
 ```
 
-The release workflow builds the bundled aria2 engine, checks the artifact, attaches the
-AppImage and its checksum, and publishes the changelog entry as the release notes.
+The full test suite runs aria2 integration tests when an engine is available and
+skips those tests when it is not. Build the bundled engine or set `ARIA2C_PATH` to
+run them. The end-to-end suite also needs the Electron runtime and, on a headless
+machine, Xvfb (see [docs/TESTING.md](docs/TESTING.md)).
+
+The release workflow builds the bundled aria2 engine, runs the browser tests and
+end-to-end suite, checks the artifact, attaches the AppImage and its checksum, and
+publishes the changelog entry as the release notes.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the process model and security
+boundaries, and [docs/TESTING.md](docs/TESTING.md) for the test layers.
 
 ## Website
 
@@ -115,6 +144,8 @@ the version before a matching `vX.Y.Z` tag is pushed; the tag builds the release
 changelog, commit, and tag.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and release policy.
+The process, security boundaries, and test strategy are documented in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/TESTING.md](docs/TESTING.md).
 
 ## Security and support
 

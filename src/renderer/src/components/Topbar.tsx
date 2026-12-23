@@ -20,6 +20,7 @@ export default function Topbar({ title, subtitle, canAdd, onNewDownload }: Topba
         type="button"
         className="button button-primary topbar-action"
         disabled={!canAdd}
+        aria-keyshortcuts="Control+N Meta+N"
         onClick={onNewDownload}
       >
         <Plus size={17} strokeWidth={2.2} />

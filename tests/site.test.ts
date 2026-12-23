@@ -94,6 +94,28 @@ describe('site translations', () => {
     expect(document.getElementById('theme-toggle')).not.toBeNull()
   })
 
+  it('exposes a mobile navigation control wired to the site nav', () => {
+    const toggle = document.getElementById('nav-toggle')
+    const nav = document.getElementById('site-nav')
+    expect(toggle).not.toBeNull()
+    expect(nav).not.toBeNull()
+    expect(toggle?.getAttribute('aria-controls')).toBe('site-nav')
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('keeps the language switch name derived from its visible label', () => {
+    const toggle = document.getElementById('language-toggle')
+    const label = toggle?.querySelector('[data-i18n="nav.language"]')
+    expect(label?.textContent?.trim()).toBeTruthy()
+    expect(toggle?.hasAttribute('aria-label')).toBe(false)
+  })
+
+  it('makes scrollable command blocks keyboard reachable', () => {
+    for (const command of ['cmd-chmod', 'cmd-run', 'cmd-verify']) {
+      expect(document.getElementById(command)?.getAttribute('tabindex')).toBe('0')
+    }
+  })
+
   it('references image assets that exist', () => {
     const sources = new Set<string>()
     for (const image of document.querySelectorAll('img')) {

@@ -53,6 +53,7 @@ function installApi(api: Api): void {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   results = {}
   calls = []
   api = makeApi()
@@ -215,10 +216,14 @@ describe('useDownloads', () => {
         uploadSpeed: '0',
         errorCode: '13',
         dir: '/downloads',
-        files: [{ path: '/downloads/movie.mkv' }]
+        files: [
+          {
+            path: '/downloads/movie.mkv',
+            uris: [{ uri: 'https://example.com/movie.mkv' }]
+          }
+        ]
       }
     ]
-    results['aria2.getUris'] = [{ uri: 'https://example.com/movie.mkv' }]
     const { result } = renderHook(() => useDownloads(true))
     await waitFor(() => expect(result.current.failed).toHaveLength(1))
 
@@ -246,7 +251,6 @@ describe('useDownloads', () => {
         files: [{ path: '/downloads/iso' }]
       }
     ]
-    results['aria2.getUris'] = []
     const { result } = renderHook(() => useDownloads(true))
     await waitFor(() => expect(result.current.failed).toHaveLength(1))
 
@@ -331,8 +335,23 @@ describe('useDownloads', () => {
     expect(purges).toHaveLength(1)
   })
 
+  it('moves a queued item through aria2 changePosition', async () => {
+    results['aria2.changePosition'] = 'OK'
+    const { result } = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0))
+
+    let res: { ok: boolean; error?: string } | undefined
+    await act(async () => {
+      res = await result.current.move('g-queue', -1)
+    })
+    expect(res).toEqual({ ok: true })
+    expect(calls).toContainEqual({
+      method: 'aria2.changePosition',
+      params: ['g-queue', -1, 'POS_CUR']
+    })
+  })
+
   it('reports "no-uri" when a retry has no source link', async () => {
-    results['aria2.getUris'] = []
     const { result } = renderHook(() => useDownloads(true))
     await waitFor(() => expect(calls.length).toBeGreaterThan(0))
 
@@ -342,5 +361,210 @@ describe('useDownloads', () => {
     })
     expect(res?.ok).toBe(false)
     expect(res?.error).toBe('no-uri')
+  })
+
+  it('uses source URI names for queued and failed downloads', async () => {
+    results['aria2.tellWaiting'] = [
+      {
+        gid: 'g-wait',
+        status: 'waiting',
+        totalLength: '0',
+        completedLength: '0',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        files: [{ uris: [{ uri: 'https://example.com/queued.iso' }] }]
+      }
+    ]
+    results['aria2.tellStopped'] = [
+      {
+        gid: 'g-missing',
+        status: 'error',
+        totalLength: '10',
+        completedLength: '0',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        errorCode: '3',
+        files: [{ uris: [{ uri: 'https://example.com/missing.bin' }] }]
+      }
+    ]
+    const { result } = renderHook(() => useDownloads(true))
+
+    await waitFor(() => expect(result.current.waiting).toHaveLength(1))
+    await waitFor(() => expect(result.current.failed).toHaveLength(1))
+    expect(result.current.waiting[0].name).toBe('queued.iso')
+    expect(result.current.failed[0].name).toBe('missing.bin')
+  })
+
+  it('hides aria2 metadata pseudo-downloads but keeps the real torrent', async () => {
+    results['aria2.tellStopped'] = [
+      {
+        gid: 'meta',
+        status: 'complete',
+        totalLength: '242',
+        completedLength: '242',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        bittorrent: { info: { name: '[METADATA]payload.bin' } },
+        followedBy: ['real'],
+        files: [{ path: '[MEMORY][METADATA]payload.bin' }]
+      },
+      {
+        gid: 'real',
+        status: 'complete',
+        totalLength: '10',
+        completedLength: '10',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        dir: '/downloads',
+        bittorrent: { info: { name: 'payload.bin' } },
+        following: 'meta',
+        files: [{ path: '/downloads/payload.bin' }]
+      }
+    ]
+    const { result } = renderHook(() => useDownloads(true))
+
+    await waitFor(() => expect(result.current.completed).toHaveLength(1))
+    expect(result.current.completed[0].gid).toBe('real')
+    expect(result.current.completed[0].name).toBe('payload.bin')
+  })
+
+  it('marks an active metadata fetch as metadata', async () => {
+    results['aria2.tellActive'] = [
+      {
+        gid: 'meta-active',
+        status: 'active',
+        totalLength: '0',
+        completedLength: '0',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        bittorrent: { info: { name: '[METADATA]payload.bin' } },
+        files: [{ path: '[MEMORY][METADATA]payload.bin' }]
+      }
+    ]
+    const { result } = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(result.current.active).toHaveLength(1))
+    expect(result.current.active[0].isMetadata).toBe(true)
+  })
+
+  it('marks a completed active torrent as seeding', async () => {
+    results['aria2.tellActive'] = [
+      {
+        gid: 'seed',
+        status: 'active',
+        totalLength: '100',
+        completedLength: '100',
+        downloadSpeed: '0',
+        uploadSpeed: '50',
+        seeder: 'true',
+        bittorrent: { info: { name: 'seed.iso' } },
+        files: [{ path: '/downloads/seed.iso' }]
+      }
+    ]
+    const { result } = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(result.current.active).toHaveLength(1))
+    expect(result.current.active[0].isSeeding).toBe(true)
+  })
+
+  it('persists completed and failed history across hook instances', async () => {
+    results['aria2.tellStopped'] = [
+      {
+        gid: 'g-hist',
+        status: 'complete',
+        totalLength: '10',
+        completedLength: '10',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        dir: '/downloads',
+        files: [{ path: '/downloads/saved.mkv' }]
+      }
+    ]
+    const first = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(first.result.current.completed).toHaveLength(1))
+    await waitFor(() => expect(localStorage.getItem('spate.history.v1')).toContain('g-hist'))
+    first.unmount()
+
+    results['aria2.tellStopped'] = []
+    const second = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(second.result.current.completed).toHaveLength(1))
+    expect(second.result.current.completed[0].name).toBe('saved.mkv')
+  })
+
+  it('removes a history-only record without touching aria2', async () => {
+    localStorage.setItem(
+      'spate.history.v1',
+      JSON.stringify([
+        {
+          gid: 'g-old',
+          status: 'complete',
+          name: 'old.mkv',
+          progress: 1,
+          totalLength: 10,
+          completedLength: 10,
+          downloadSpeed: 0,
+          uploadSpeed: 0,
+          connections: 0,
+          numSeeders: 0,
+          errorCode: 0,
+          errorMessage: '',
+          dir: '/downloads',
+          files: [{ path: '/downloads/old.mkv' }],
+          isTorrent: false,
+          isMagnet: false,
+          host: null,
+          isMetadata: false,
+          isSeeding: false
+        }
+      ])
+    )
+    const { result } = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(result.current.completed).toHaveLength(1))
+
+    let res: { ok: boolean; error?: string } | undefined
+    await act(async () => {
+      res = await result.current.remove('g-old')
+    })
+    expect(res).toEqual({ ok: true })
+    expect(result.current.completed).toHaveLength(0)
+    expect(calls.some((call) => call.method === 'aria2.removeDownloadResult')).toBe(false)
+  })
+
+  it('preserves per-download options when retrying', async () => {
+    results['aria2.addUri'] = 'g-options'
+    const options = {
+      dir: '/downloads',
+      'max-connection-per-server': '2',
+      split: '4',
+      'max-tries': '6'
+    }
+    const { result } = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0))
+    await act(async () => {
+      await result.current.addUrls(['https://example.com/options.bin'], options)
+    })
+
+    results['aria2.tellStopped'] = [
+      {
+        gid: 'g-options',
+        status: 'error',
+        totalLength: '10',
+        completedLength: '0',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        errorCode: '3',
+        dir: '/downloads'
+      }
+    ]
+    await waitFor(() => expect(result.current.failed).toHaveLength(1), { timeout: 4000 })
+    let res: { ok: boolean; error?: string } | undefined
+    await act(async () => {
+      res = await result.current.retry('g-options')
+    })
+
+    expect(res).toEqual({ ok: true })
+    const adds = calls.filter((call) => call.method === 'aria2.addUri')
+    expect(adds.length).toBeGreaterThanOrEqual(2)
+    expect(adds[adds.length - 1].params).toEqual([['https://example.com/options.bin'], options])
+    expect(calls.some((call) => call.method === 'aria2.getUris')).toBe(false)
+    expect(calls.some((call) => call.method === 'aria2.getOption')).toBe(false)
   })
 })

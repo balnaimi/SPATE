@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import type { NormalizedItem, DownloadsApi, ActionResult } from '../downloads'
 import type { ToastKind } from './Toast'
+import ConfirmDialog from './ConfirmDialog'
 import { aria2ErrorKey } from '../errors'
 import { fileKind, formatBytes, formatEta, formatSpeed, percent, type FileKind } from '../lib'
 
@@ -29,6 +30,8 @@ interface DownloadRowProps {
   downloads: DownloadsApi
   disabled: boolean
   notify: (message: string, kind?: ToastKind) => void
+  /** Show up/down ordering controls in the queue view. */
+  showQueueActions?: boolean
 }
 
 const FILE_ICONS: Record<FileKind, typeof File> = {
@@ -76,13 +79,25 @@ function statusTone(status: string): string {
   }
 }
 
-export default function DownloadRow({ item, downloads, disabled, notify }: DownloadRowProps) {
+export default function DownloadRow({
+  item,
+  downloads,
+  disabled,
+  notify,
+  showQueueActions = false
+}: DownloadRowProps) {
   const { t } = useTranslation()
   const [fixing, setFixing] = useState(false)
+  const [confirmRemove, setConfirmRemove] = useState(false)
   const status = item.status
   const isActive = status === 'active'
   const canPause = status === 'active' || status === 'waiting'
   const canResume = status === 'paused'
+  const queueIndex = downloads.waiting.findIndex((entry) => entry.gid === item.gid)
+  const canReorder =
+    showQueueActions && queueIndex >= 0 && (status === 'waiting' || status === 'paused')
+  const canMoveUp = canReorder && queueIndex > 0
+  const canMoveDown = canReorder && queueIndex < downloads.waiting.length - 1
   const isTorrent = item.isTorrent || item.isMagnet
   const kind = isTorrent ? 'file' : fileKind(item.name)
   const Icon = isTorrent ? Magnet : FILE_ICONS[kind]
@@ -90,6 +105,11 @@ export default function DownloadRow({ item, downloads, disabled, notify }: Downl
   const percentValue = Math.round(item.progress * 100)
   const indeterminate = total <= 0 && isActive
   const eta = formatEta(total, item.completedLength, item.downloadSpeed)
+  const displayName = item.isMetadata ? t('downloads.metadataName') : item.name
+  const displayStatus = item.isSeeding ? t('status.seeding') : t(statusLabelKey(status))
+  const friendlyError = t(aria2ErrorKey(item.errorCode))
+  const rawError = item.errorMessage.trim()
+  const showRawError = Boolean(rawError) && rawError.toLowerCase() !== friendlyError.toLowerCase()
 
   const failText = (code: string): string => {
     if (code === 'no-uri') return t('errors.noUri')
@@ -104,11 +124,58 @@ export default function DownloadRow({ item, downloads, disabled, notify }: Downl
     if (!result.ok) notify(`${name}: ${failText(result.error)}`, 'error')
   }
 
+  const removableFiles = item.files
+    .map((file) => file.path)
+    .filter((filePath): filePath is string => typeof filePath === 'string' && filePath.length > 0)
+  const hasPartialData =
+    !item.isMetadata &&
+    (item.completedLength > 0 || removableFiles.length > 0) &&
+    (status === 'active' || status === 'waiting' || status === 'paused')
+
+  const removeFilesFromDisk = async (): Promise<void> => {
+    if (!item.dir || removableFiles.length === 0) {
+      notify(t('errors.deleteFailed'), 'error')
+      return
+    }
+    const prefix = item.dir.endsWith('/') ? item.dir : `${item.dir}/`
+    let failed = false
+    for (const filePath of removableFiles) {
+      if (!filePath.startsWith(prefix)) {
+        failed = true
+        continue
+      }
+      const relative = filePath.slice(prefix.length)
+      if (!relative) {
+        failed = true
+        continue
+      }
+      const result = await window.api.download.remove(item.dir, relative)
+      if (!result.ok) failed = true
+    }
+    if (failed) notify(t('errors.deleteFailed'), 'error')
+    else notify(t('toast.filesDeleted'), 'success')
+  }
+
+  const removeDownload = async (deleteFiles: boolean): Promise<void> => {
+    setConfirmRemove(false)
+    const result = await downloads.remove(item.gid)
+    if (!result.ok) {
+      notify(`${t('actions.remove')}: ${failText(result.error)}`, 'error')
+      return
+    }
+    if (deleteFiles) await removeFilesFromDisk()
+  }
+
+  const requestRemove = (): void => {
+    if (hasPartialData) setConfirmRemove(true)
+    else void run(downloads.remove(item.gid), t('actions.remove'))
+  }
+
   const copyDetails = async (): Promise<void> => {
     const details = [
       'SPATE download diagnostics',
       `gid: ${item.gid}`,
-      `name: ${item.name}`,
+      `name: ${displayName}`,
       `status: ${item.status}`,
       `errorCode: ${item.errorCode || ''}`,
       `errorMessage: ${item.errorMessage || ''}`,
@@ -146,11 +213,11 @@ export default function DownloadRow({ item, downloads, disabled, notify }: Downl
       <div className="download-main">
         <div className="download-title-row">
           <h3 className="download-name" dir="auto" title={item.name}>
-            {item.name}
+            {displayName}
           </h3>
           <span className={`status-pill status-${statusTone(status)}`}>
             <i className="status-dot" aria-hidden="true" />
-            {t(statusLabelKey(status))}
+            {displayStatus}
           </span>
         </div>
 
@@ -167,17 +234,24 @@ export default function DownloadRow({ item, downloads, disabled, notify }: Downl
           )}
           {isActive && (
             <>
-              <span className="meta-speed" dir="ltr">
-                <ArrowDown size={13} strokeWidth={2} aria-hidden="true" />
-                {formatSpeed(item.downloadSpeed)}
-              </span>
-              {item.uploadSpeed > 0 && (
+              {item.isSeeding ? (
+                <span className="meta-speed meta-upload" dir="ltr">
+                  <ArrowUp size={13} strokeWidth={2} aria-hidden="true" />
+                  {formatSpeed(item.uploadSpeed)}
+                </span>
+              ) : (
+                <span className="meta-speed" dir="ltr">
+                  <ArrowDown size={13} strokeWidth={2} aria-hidden="true" />
+                  {formatSpeed(item.downloadSpeed)}
+                </span>
+              )}
+              {!item.isSeeding && item.uploadSpeed > 0 && (
                 <span className="meta-speed meta-upload" dir="ltr">
                   <ArrowUp size={13} strokeWidth={2} aria-hidden="true" />
                   {formatSpeed(item.uploadSpeed)}
                 </span>
               )}
-              {eta !== '—' && (
+              {!item.isSeeding && eta !== '—' && (
                 <span>
                   {t('card.eta')} <bdi>{eta}</bdi>
                 </span>
@@ -199,7 +273,8 @@ export default function DownloadRow({ item, downloads, disabled, notify }: Downl
             aria-valuemin={total > 0 ? 0 : undefined}
             aria-valuemax={total > 0 ? 100 : undefined}
             aria-valuenow={total > 0 ? percentValue : undefined}
-            aria-label={t(statusLabelKey(status))}
+            aria-label={total > 0 ? displayStatus : undefined}
+            aria-hidden={total > 0 ? undefined : true}
           >
             <span
               className="progress-fill"
@@ -215,13 +290,13 @@ export default function DownloadRow({ item, downloads, disabled, notify }: Downl
           <div className="download-error">
             <div className="download-error-copy">
               <TriangleAlert size={14} strokeWidth={2} aria-hidden="true" />
-              <span>{t(aria2ErrorKey(item.errorCode))}</span>
+              <span>{friendlyError}</span>
               {item.errorCode > 0 && (
                 <span className="error-code">{t('card.errorCode', { code: item.errorCode })}</span>
               )}
-              {item.errorMessage && (
+              {showRawError && (
                 <span className="error-message" dir="ltr">
-                  {item.errorMessage}
+                  {rawError}
                 </span>
               )}
             </div>
@@ -252,6 +327,30 @@ export default function DownloadRow({ item, downloads, disabled, notify }: Downl
       </div>
 
       <div className="download-actions">
+        {canReorder && (
+          <>
+            <button
+              type="button"
+              className="icon-button"
+              disabled={disabled || !canMoveUp}
+              onClick={() => void run(downloads.move(item.gid, -1), t('actions.moveUp'))}
+              title={t('actions.moveUp')}
+              aria-label={t('actions.moveUp')}
+            >
+              <ArrowUp size={16} />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              disabled={disabled || !canMoveDown}
+              onClick={() => void run(downloads.move(item.gid, 1), t('actions.moveDown'))}
+              title={t('actions.moveDown')}
+              aria-label={t('actions.moveDown')}
+            >
+              <ArrowDown size={16} />
+            </button>
+          </>
+        )}
         {canPause && (
           <button
             type="button"
@@ -304,13 +403,24 @@ export default function DownloadRow({ item, downloads, disabled, notify }: Downl
           type="button"
           className="icon-button icon-button-remove"
           disabled={disabled}
-          onClick={() => void run(downloads.remove(item.gid), t('actions.remove'))}
+          onClick={requestRemove}
           title={t('actions.remove')}
           aria-label={t('actions.remove')}
         >
           <X size={16} />
         </button>
       </div>
+      {confirmRemove && (
+        <ConfirmDialog
+          title={t('removePartial.title')}
+          body={t('removePartial.body')}
+          confirmLabel={t('removePartial.keep')}
+          secondaryLabel={t('removePartial.delete')}
+          onCancel={() => setConfirmRemove(false)}
+          onSecondary={() => void removeDownload(true)}
+          onConfirm={() => void removeDownload(false)}
+        />
+      )}
     </article>
   )
 }

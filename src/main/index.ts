@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell, Menu, nativeTheme } from 'electron'
+import { app, BrowserWindow, dialog, shell, Menu, nativeTheme } from 'electron'
 import path from 'path'
 import { SettingsStore } from './store'
 import { Aria2Manager, notificationGid } from './aria2'
@@ -11,7 +11,8 @@ import { checkForUpdates } from './updates'
 import { setDataDir } from './paths'
 import { isPathInside } from './validate'
 import { initLogger, log } from './logger'
-import type { Language } from '../shared/types'
+import type { FileInfo, Language } from '../shared/types'
+import { isMetadataTransfer, transferName } from '../shared/naming'
 
 const WIDTH = 1240
 const HEIGHT = 820
@@ -31,6 +32,9 @@ let restartAttempts = 0
 /** The session is only cleaned once per app run. */
 let startupCleanupDone = false
 let restartTimer: ReturnType<typeof setTimeout> | null = null
+/** Set by the renderer while the Settings form has unsaved edits. */
+let settingsDirty = false
+let unsavedPromptOpen = false
 
 function createWindow(): void {
   const icon = app.isPackaged
@@ -56,7 +60,8 @@ function createWindow(): void {
   })
 
   mainWindow.once('ready-to-show', () => {
-    if (settings && !settings.get('startMinimized')) mainWindow?.show()
+    const canStartHidden = Boolean(tray?.isAvailable() && settings?.get('startMinimized'))
+    if (!canStartHidden) mainWindow?.show()
   })
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -91,9 +96,23 @@ function createWindow(): void {
   mainWindow.webContents.on('will-attach-webview', (e) => e.preventDefault())
 
   mainWindow.on('close', (e) => {
-    if (!quitting && settings?.get('minimizeToTray')) {
+    if (!quitting && tray?.isAvailable() && settings?.get('minimizeToTray')) {
       e.preventDefault()
       mainWindow?.hide()
+      return
+    }
+    if (!quitting && settingsDirty) {
+      e.preventDefault()
+      if (unsavedPromptOpen) return
+      unsavedPromptOpen = true
+      void (async () => {
+        const discard = await askDiscardChanges(mainWindow)
+        unsavedPromptOpen = false
+        if (discard) {
+          settingsDirty = false
+          mainWindow?.close()
+        }
+      })()
     }
   })
 
@@ -162,7 +181,7 @@ function registerAria2Handlers(): void {
 
   interface StatusLike {
     status?: string
-    files?: Array<{ path?: string }>
+    files?: FileInfo[]
     bittorrent?: { info?: { name?: string } }
     totalLength?: string
     completedLength?: string
@@ -178,7 +197,7 @@ function registerAria2Handlers(): void {
     try {
       const st = (await engine.request('aria2.tellStatus', [gid, STATUS_KEYS])) as StatusLike
       const file = st.files?.[0]?.path || ''
-      const name = st.bittorrent?.info?.name || (file ? path.basename(file) : gid)
+      const name = transferName({ gid, files: st.files, bittorrent: st.bittorrent })
       const parts = [
         `gid=${gid}`,
         `name=${name}`,
@@ -213,17 +232,22 @@ function registerAria2Handlers(): void {
     const gid = notificationGid(params)
     const summary = await describe(gid)
     log('download', `COMPLETE ${summary}`)
-    let name = ''
+    let status: StatusLike = {}
     try {
-      const st = (await engine.request('aria2.tellStatus', [gid, ['files', 'bittorrent']])) as {
-        files?: Array<{ path?: string }>
-      }
-      name = st.files && st.files[0] && st.files[0].path ? path.basename(st.files[0].path) : ''
+      status = (await engine.request('aria2.tellStatus', [
+        gid,
+        ['files', 'bittorrent']
+      ])) as StatusLike
     } catch {
       /* ignore */
     }
     sendToRenderer('aria2:event', { method: 'aria2.onDownloadComplete', params: [gid] })
-    trayCtl.notify(tr(currentLanguage(), 'notify.downloadComplete'), name || String(gid))
+    // The magnet metadata pseudo-download is an implementation detail. Only
+    // the real file completion should raise a desktop notification.
+    if (!isMetadataTransfer({ gid, files: status.files, bittorrent: status.bittorrent })) {
+      const name = transferName({ gid, files: status.files, bittorrent: status.bittorrent })
+      trayCtl.notify(tr(currentLanguage(), 'notify.downloadComplete'), name || String(gid))
+    }
   })
 
   engine.onEvent('aria2.onBtDownloadComplete', async (params) => {
@@ -235,7 +259,20 @@ function registerAria2Handlers(): void {
     // This line is the whole point of the log: what failed, and why.
     log('download', `FAILED ${await describe(gid)}`)
     sendToRenderer('aria2:event', { method: 'aria2.onDownloadError', params: [gid] })
-    trayCtl.notify(tr(currentLanguage(), 'notify.downloadError'), String(gid))
+    let status: StatusLike = {}
+    try {
+      status = (await engine.request('aria2.tellStatus', [
+        gid,
+        ['files', 'bittorrent']
+      ])) as StatusLike
+    } catch {
+      /* the notification falls back to the GID */
+    }
+    const metadata = isMetadataTransfer({ gid, files: status.files, bittorrent: status.bittorrent })
+    const name = metadata
+      ? tr(currentLanguage(), 'downloads.metadataName')
+      : transferName({ gid, files: status.files, bittorrent: status.bittorrent })
+    trayCtl.notify(tr(currentLanguage(), 'notify.downloadError'), name || String(gid))
   })
 
   engine.on('event', (ev) => sendToRenderer('aria2:event', ev))
@@ -294,18 +331,22 @@ async function startAria2(): Promise<void> {
     } catch {
       /* the version is only diagnostic information */
     }
+    // aria2 restores "error/unfinished" downloads from the session file and
+    // retries them on every start, so a transfer that can never succeed comes
+    // back forever. Snapshot those pre-existing results before the window can
+    // add anything, then drop only that snapshot. This avoids wiping a quick
+    // download that finishes shortly after launch.
+    let restoredGids = new Set<string>()
+    if (!startupCleanupDone) {
+      startupCleanupDone = true
+      restoredGids = await snapshotStoppedGids()
+      if (restoredGids.size) {
+        setTimeout(() => void clearRestoredResults(restoredGids), 2000).unref?.()
+      }
+    }
     sendToRenderer('aria2:ready', { port: info.port })
     scheduler?.start()
     void scheduler?.apply().catch(() => {})
-    // aria2 restores "error/unfinished" downloads from the session file and
-    // retries them on every start, so a transfer that can never succeed comes
-    // back forever. On the first start only, drop the restored results and
-    // persist a clean session right away (a restart later must not wipe the
-    // list the user is looking at).
-    if (!startupCleanupDone) {
-      startupCleanupDone = true
-      setTimeout(() => void clearRestoredResults(), 2000).unref?.()
-    }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)
     log('aria2', 'failed to start: ' + message)
@@ -314,29 +355,65 @@ async function startAria2(): Promise<void> {
   }
 }
 
-/**
- * Remove downloads that the session restored and that are already finished or
- * failed, then save immediately so they cannot come back on the next launch.
- */
-async function clearRestoredResults(): Promise<void> {
-  if (!aria2 || quitting) return
+/** The stopped GIDs that existed when the engine first became ready. */
+async function snapshotStoppedGids(): Promise<Set<string>> {
+  const gids = new Set<string>()
+  if (!aria2) return gids
   try {
-    const stopped = (await aria2.request(
-      'aria2.tellStopped',
-      [0, 1000, ['gid', 'status']],
-      5000
-    )) as Array<{ gid?: string; status?: string }> | undefined
-    const list = Array.isArray(stopped) ? stopped : []
-    if (!list.length) return
-    await aria2.request('aria2.purgeDownloadResult', [], 5000)
-    await aria2.request('aria2.saveSession', [], 5000)
+    const stopped = (await aria2.request('aria2.tellStopped', [0, 1000, ['gid']], 3000)) as
+      Array<{ gid?: string }> | undefined
+    for (const item of stopped ?? []) {
+      if (typeof item.gid === 'string' && item.gid) gids.add(item.gid)
+    }
+  } catch (e) {
     log(
       'aria2',
-      `cleared ${list.length} finished/failed download(s) restored from the session and saved a clean one`
+      'could not snapshot restored results: ' + (e instanceof Error ? e.message : String(e))
     )
+  }
+  return gids
+}
+
+/**
+ * Remove only download results captured from a previous session, then persist
+ * the session immediately. Results created after launch are never touched.
+ */
+async function clearRestoredResults(gids: Set<string>): Promise<void> {
+  if (!aria2 || quitting || gids.size === 0) return
+  let removed = 0
+  for (const gid of gids) {
+    try {
+      await aria2.request('aria2.removeDownloadResult', [gid], 2000)
+      removed++
+    } catch {
+      /* the user may already have removed this row */
+    }
+  }
+  try {
+    await aria2.request('aria2.saveSession', [], 5000)
+    log('aria2', `cleared ${removed} pre-existing finished/failed download result(s)`)
   } catch (e) {
     log('aria2', 'startup cleanup failed: ' + (e instanceof Error ? e.message : String(e)))
   }
+}
+
+/** Ask before discarding unsaved Settings edits. */
+async function askDiscardChanges(parent: BrowserWindow | null): Promise<boolean> {
+  const lang = currentLanguage()
+  const options = {
+    type: 'warning' as const,
+    buttons: [tr(lang, 'common.cancel'), tr(lang, 'settings.discard')],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+    message: tr(lang, 'settings.discardTitle'),
+    detail: tr(lang, 'settings.discardBody')
+  }
+  const result =
+    parent && !parent.isDestroyed()
+      ? await dialog.showMessageBox(parent, options)
+      : await dialog.showMessageBox(options)
+  return result.response === 1
 }
 
 /** Manual retry from the UI: reset the backoff budget and try again. */
@@ -390,17 +467,6 @@ if (!gotLock) {
       clipboard = new ClipboardMonitor(settings)
       scheduler = new SpeedScheduler(settings, aria2)
 
-      registerIpc({
-        settings,
-        aria2,
-        clipboard,
-        scheduler,
-        restartEngine,
-        refreshTrayMenu: () => tray?.rebuildMenu()
-      })
-
-      createWindow()
-
       tray = new TrayController({
         settings,
         aria2,
@@ -413,6 +479,21 @@ if (!gotLock) {
         language: currentLanguage
       })
       tray.create()
+
+      registerIpc({
+        settings,
+        aria2,
+        clipboard,
+        scheduler,
+        restartEngine,
+        refreshTrayMenu: () => tray?.rebuildMenu(),
+        trayAvailable: tray.isAvailable(),
+        setSettingsDirty: (dirty) => {
+          settingsDirty = dirty
+        }
+      })
+
+      createWindow()
 
       clipboard.on('url', (url: string) => sendToRenderer('clipboard:url', url))
       clipboard.start()
@@ -432,7 +513,21 @@ if (!gotLock) {
       console.error('[boot] failed:', e instanceof Error ? e.stack || e.message : e)
     })
 
-  app.on('before-quit', () => {
+  app.on('before-quit', (event) => {
+    if (settingsDirty) {
+      event.preventDefault()
+      if (unsavedPromptOpen) return
+      unsavedPromptOpen = true
+      void (async () => {
+        const discard = await askDiscardChanges(mainWindow)
+        unsavedPromptOpen = false
+        if (discard) {
+          settingsDirty = false
+          app.quit()
+        }
+      })()
+      return
+    }
     quitting = true
     if (restartTimer) {
       clearTimeout(restartTimer)
@@ -441,7 +536,10 @@ if (!gotLock) {
   })
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin' && !settings?.get('minimizeToTray')) {
+    if (
+      process.platform !== 'darwin' &&
+      !(tray?.isAvailable() && settings?.get('minimizeToTray'))
+    ) {
       app.quit()
     }
   })

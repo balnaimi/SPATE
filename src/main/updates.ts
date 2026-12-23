@@ -22,9 +22,9 @@ export async function checkForUpdates(): Promise<UpdateInfo> {
     sourceUrl: RELEASES_URL
   }
 
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 8000)
   try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 8000)
     const res = await fetch(`${UPDATE_API}/repos/${UPDATE_REPO}/releases?per_page=30`, {
       headers: {
         Accept: 'application/vnd.github+json',
@@ -33,9 +33,7 @@ export async function checkForUpdates(): Promise<UpdateInfo> {
       },
       signal: controller.signal
     })
-    clearTimeout(timer)
-
-    if (!res.ok) return empty
+    if (!res.ok) throw new Error(`GitHub API returned HTTP ${res.status}`)
     const releases = (await res.json()) as unknown[]
     const latest = latestReleaseInfo(releases)
     if (!latest) return empty
@@ -49,7 +47,7 @@ export async function checkForUpdates(): Promise<UpdateInfo> {
       sha256Url: latest.sha256Url,
       sourceUrl: latest.sourceUrl
     }
-  } catch {
-    return empty
+  } finally {
+    clearTimeout(timer)
   }
 }

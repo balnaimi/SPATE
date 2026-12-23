@@ -261,6 +261,25 @@ describe('coerceSettings', () => {
     expect(WRITABLE_SETTINGS_KEYS.has('rpcSecret')).toBe(false)
     expect(WRITABLE_SETTINGS_KEYS.has('rpcPort')).toBe(false)
     expect(WRITABLE_SETTINGS_KEYS.has('downloadDir')).toBe(true)
+    expect(WRITABLE_SETTINGS_KEYS.has('categories')).toBe(true)
+  })
+
+  it('rejects category folders that escape the download directory', () => {
+    const { settings, repaired } = coerceSettings(baseSettings(), {
+      categories: [
+        { id: 'video', dir: '../Escaped', extensions: ['mp4'] },
+        { id: 'audio', dir: 'Audio', extensions: ['mp3'] }
+      ]
+    })
+    expect(repaired).toBe(true)
+    expect(settings.categories).toEqual([{ id: 'audio', dir: 'Audio', extensions: ['mp3'] }])
+  })
+
+  it('trims category folder names before storing them', () => {
+    const { settings } = coerceSettings(baseSettings(), {
+      categories: [{ id: 'video', dir: '  Movies  ', extensions: ['mp4'] }]
+    })
+    expect(settings.categories).toEqual([{ id: 'video', dir: 'Movies', extensions: ['mp4'] }])
   })
 })
 
@@ -291,6 +310,30 @@ describe('sanitizeRpcParams', () => {
     expect(sanitizeRpcParams('aria2.tellStatus', [{ evil: true }])).toEqual([undefined])
     expect(sanitizeRpcParams('aria2.tellStatus', [[{ nested: 1 }]])).toEqual([undefined])
     expect(sanitizeRpcParams('aria2.tellStatus', [null])).toEqual([undefined])
+  })
+
+  it('allows per-download authentication options', () => {
+    expect(
+      sanitizeRpcParams('aria2.addUri', [
+        ['sftp://example.com/file.bin'],
+        {
+          'http-user': 'alice',
+          'http-passwd': 's3cret',
+          'ftp-user': 'alice',
+          'ftp-passwd': 's3cret',
+          'private-key': '/home/u/.ssh/id_ed25519'
+        }
+      ])
+    ).toEqual([
+      ['sftp://example.com/file.bin'],
+      {
+        'http-user': 'alice',
+        'http-passwd': 's3cret',
+        'ftp-user': 'alice',
+        'ftp-passwd': 's3cret',
+        'private-key': '/home/u/.ssh/id_ed25519'
+      }
+    ])
   })
 
   it('filters download options and refuses the dangerous ones', () => {

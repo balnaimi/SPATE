@@ -4,7 +4,6 @@ import {
   BookOpen,
   CalendarClock,
   ExternalLink,
-  Folder,
   FolderOpen,
   Gauge,
   Info,
@@ -54,6 +53,11 @@ function cloneSettings(settings: Settings): Settings {
   }
 }
 
+function validCategoryDir(value: string): boolean {
+  const dir = value.trim()
+  return dir.length > 0 && dir !== '.' && dir !== '..' && !/[/\\\0]/.test(dir)
+}
+
 function editable(settings: Settings) {
   return {
     downloadDir: settings.downloadDir,
@@ -72,6 +76,7 @@ function editable(settings: Settings) {
     minimizeToTray: settings.minimizeToTray,
     startMinimized: settings.startMinimized,
     clipboardWatch: settings.clipboardWatch,
+    categories: settings.categories,
     scheduler: settings.scheduler
   }
 }
@@ -127,6 +132,13 @@ export default function SettingsPage({
     }))
   }
 
+  const updateCategoryDir = (id: string, dir: string): void => {
+    setForm((previous) => ({
+      ...previous,
+      categories: previous.categories.map((entry) => (entry.id === id ? { ...entry, dir } : entry))
+    }))
+  }
+
   const removeRule = (id: string): void => {
     setForm((previous) => ({
       ...previous,
@@ -157,6 +169,10 @@ export default function SettingsPage({
   }
 
   const save = async (): Promise<void> => {
+    if (form.categories.some((entry) => !validCategoryDir(entry.dir))) {
+      notify(t('settings.general.categoryInvalid'), 'error')
+      return
+    }
     setSaving(true)
     try {
       const saved = await window.api.settings.set(editable(form))
@@ -300,14 +316,24 @@ export default function SettingsPage({
               />
               <ToggleRow
                 label={t('settings.general.minimizeToTray')}
-                hint={t('settings.general.minimizeToTrayHint')}
+                hint={
+                  state.trayAvailable
+                    ? t('settings.general.minimizeToTrayHint')
+                    : t('settings.general.trayUnavailable')
+                }
                 checked={form.minimizeToTray}
+                disabled={!state.trayAvailable}
                 onChange={(checked) => set({ minimizeToTray: checked })}
               />
               <ToggleRow
                 label={t('settings.general.startMinimized')}
-                hint={t('settings.general.startMinimizedHint')}
+                hint={
+                  state.trayAvailable
+                    ? t('settings.general.startMinimizedHint')
+                    : t('settings.general.trayUnavailable')
+                }
                 checked={form.startMinimized}
+                disabled={!state.trayAvailable}
                 onChange={(checked) => set({ startMinimized: checked })}
               />
               <ToggleRow
@@ -324,14 +350,23 @@ export default function SettingsPage({
               <h2>{t('settings.general.categoriesTitle')}</h2>
               <p>{t('settings.general.categoriesHint')}</p>
             </div>
-            <div className="category-list">
-              {form.categories.map((category) => (
-                <span className="category-chip" key={category.id}>
-                  <Folder size={14} aria-hidden="true" />
-                  <span>{t(`categories.${category.id}`)}</span>
-                  <code dir="ltr">{category.dir}/</code>
-                </span>
-              ))}
+            <div className="field-grid">
+              {form.categories.map((category) => {
+                const id = `settings-category-${category.id}`
+                return (
+                  <div className="field" key={category.id}>
+                    <label htmlFor={id}>{t(`categories.${category.id}`)}</label>
+                    <input
+                      id={id}
+                      className="input"
+                      value={category.dir}
+                      dir="auto"
+                      spellCheck={false}
+                      onChange={(event) => updateCategoryDir(category.id, event.target.value)}
+                    />
+                  </div>
+                )
+              })}
             </div>
           </section>
         </div>
@@ -668,6 +703,38 @@ export default function SettingsPage({
             </div>
 
             <p className="muted small about-note">{t('settings.about.poweredBy')}</p>
+          </section>
+
+          <section className="settings-card">
+            <div className="card-heading">
+              <h2>{t('shortcuts.title')}</h2>
+            </div>
+            <div className="info-list">
+              <div className="info-row">
+                <span>{t('shortcuts.newDownload')}</span>
+                <span className="shortcut-keys">
+                  <kbd>Ctrl</kbd>
+                  <span>+</span>
+                  <kbd>N</kbd>
+                </span>
+              </div>
+              <div className="info-row">
+                <span>{t('shortcuts.search')}</span>
+                <span className="shortcut-keys">
+                  <kbd>Ctrl</kbd>
+                  <span>+</span>
+                  <kbd>F</kbd>
+                </span>
+              </div>
+              <div className="info-row">
+                <span>{t('shortcuts.settings')}</span>
+                <span className="shortcut-keys">
+                  <kbd>Ctrl</kbd>
+                  <span>+</span>
+                  <kbd>,</kbd>
+                </span>
+              </div>
+            </div>
           </section>
         </div>
       )}

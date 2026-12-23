@@ -6,6 +6,10 @@
 # The app sets LD_LIBRARY_PATH to that folder at runtime, making the engine
 # self-contained across distributions.
 #
+# If aria2c is missing, the script installs it with the distribution's package
+# manager: apt, dnf, pacman, or zypper. The release workflow still builds on
+# Ubuntu; the resulting bundle is what is attached to GitHub releases.
+#
 # Usage: ./scripts/build_aria2.sh [output-dir]
 set -euo pipefail
 
@@ -16,10 +20,28 @@ SUDO=""
 if [ "$(id -u)" -ne 0 ]; then
   SUDO="sudo"
 fi
+install_aria2() {
+  if command -v apt-get >/dev/null 2>&1; then
+    export DEBIAN_FRONTEND=noninteractive
+    $SUDO apt-get update
+    $SUDO apt-get install -y --no-install-recommends aria2
+  elif command -v dnf5 >/dev/null 2>&1; then
+    $SUDO dnf5 install -y aria2
+  elif command -v dnf >/dev/null 2>&1; then
+    $SUDO dnf install -y aria2
+  elif command -v pacman >/dev/null 2>&1; then
+    $SUDO pacman -S --needed --noconfirm aria2
+  elif command -v zypper >/dev/null 2>&1; then
+    $SUDO zypper --non-interactive install aria2
+  else
+    echo "aria2c is missing and no supported package manager was found." >&2
+    echo "Install aria2, then re-run this script." >&2
+    exit 1
+  fi
+}
+
 if ! command -v aria2c >/dev/null 2>&1; then
-  export DEBIAN_FRONTEND=noninteractive
-  $SUDO apt-get update
-  $SUDO apt-get install -y --no-install-recommends aria2
+  install_aria2
 fi
 
 mkdir -p "$OUT_DIR"

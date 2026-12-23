@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BtInfo, DownloadItem, FileInfo, GlobalStat } from '../../shared/types'
 import { getErrorMessage } from './lib'
+import { isMetadataTransfer, transferName } from '../../shared/naming'
 
 const STATUS_KEYS = [
   'gid',
@@ -18,11 +19,15 @@ const STATUS_KEYS = [
   'errorMessage',
   'infoHash',
   'followedBy',
-  'following'
+  'following',
+  'seeder'
 ]
 
 const POLL_MS = 1000
 const MAX_RESULTS = 500
+const HISTORY_STORAGE_KEY = 'spate.history.v1'
+const MAX_HISTORY = 200
+const MAX_HISTORY_FILES = 50
 
 export interface NormalizedItem {
   gid: string
@@ -46,6 +51,8 @@ export interface NormalizedItem {
   isTorrent: boolean
   isMagnet: boolean
   host: string | null
+  isMetadata: boolean
+  isSeeding: boolean
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string }
@@ -53,17 +60,6 @@ export type ActionResult = { ok: true } | { ok: false; error: string }
 function num(value: unknown): number {
   const result = Number(value)
   return Number.isFinite(result) ? result : 0
-}
-
-function baseName(filePath: string): string {
-  return filePath.split('/').filter(Boolean).pop() || filePath
-}
-
-function displayName(item: DownloadItem): string {
-  if (item.bittorrent?.info?.name) return item.bittorrent.info.name
-  const firstPath = item.files?.find((file) => file.path)?.path
-  if (firstPath) return baseName(firstPath)
-  return item.gid
 }
 
 function sourceHost(item: DownloadItem): { host: string | null; isMagnet: boolean } {
@@ -93,10 +89,12 @@ function normalize(item: DownloadItem): NormalizedItem {
   const completed = num(item.completedLength)
   const source = sourceHost(item)
   const isTorrent = !!(item.bittorrent?.info || item.infoHash || item.bittorrent?.infoHash)
+  const isMetadata = isMetadataTransfer(item)
+  const isSeeding = item.seeder === true || item.seeder === 'true'
   return {
     gid: item.gid,
     status: item.status,
-    name: displayName(item),
+    name: transferName(item),
     progress: total > 0 ? Math.min(1, completed / total) : 0,
     totalLength: total,
     completedLength: completed,
@@ -114,12 +112,92 @@ function normalize(item: DownloadItem): NormalizedItem {
     following: item.following,
     isTorrent,
     isMagnet: source.isMagnet,
-    host: source.host
+    host: source.host,
+    isMetadata,
+    isSeeding
   }
 }
 
 export function errorText(error: unknown): string {
   return getErrorMessage(error)
+}
+
+function historyFileLimit(files: FileInfo[]): FileInfo[] {
+  return files.slice(0, MAX_HISTORY_FILES)
+}
+
+function historySignature(item: NormalizedItem): string {
+  return [
+    item.status,
+    item.name,
+    item.totalLength,
+    item.completedLength,
+    item.errorCode,
+    item.errorMessage,
+    item.dir,
+    item.isTorrent,
+    item.isMagnet,
+    item.files.length,
+    item.files[0]?.path ?? ''
+  ].join('|')
+}
+
+function readHistory(): NormalizedItem[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]')
+    if (!Array.isArray(parsed)) return []
+    const items: NormalizedItem[] = []
+    for (const raw of parsed.slice(-MAX_HISTORY)) {
+      if (!raw || typeof raw !== 'object') continue
+      const item = raw as Partial<NormalizedItem>
+      if (!item || typeof item.gid !== 'string' || typeof item.name !== 'string') continue
+      if (item.status !== 'complete' && item.status !== 'error') continue
+      if (item.isMetadata) continue
+      items.push({
+        gid: item.gid,
+        status: item.status,
+        name: item.name,
+        progress: Number(item.progress) || 0,
+        totalLength: Number(item.totalLength) || 0,
+        completedLength: Number(item.completedLength) || 0,
+        downloadSpeed: 0,
+        uploadSpeed: 0,
+        connections: Number(item.connections) || 0,
+        numSeeders: Number(item.numSeeders) || 0,
+        errorCode: Number(item.errorCode) || 0,
+        errorMessage: typeof item.errorMessage === 'string' ? item.errorMessage : '',
+        dir: typeof item.dir === 'string' ? item.dir : '',
+        files: Array.isArray(item.files) ? historyFileLimit(item.files) : [],
+        bittorrent: item.bittorrent,
+        infoHash: typeof item.infoHash === 'string' ? item.infoHash : undefined,
+        followedBy: Array.isArray(item.followedBy) ? item.followedBy : undefined,
+        following: typeof item.following === 'string' ? item.following : undefined,
+        isTorrent: Boolean(item.isTorrent),
+        isMagnet: Boolean(item.isMagnet),
+        host: typeof item.host === 'string' ? item.host : null,
+        isMetadata: false,
+        isSeeding: false
+      })
+    }
+    return items
+  } catch {
+    return []
+  }
+}
+
+function mergeHistory(previous: NormalizedItem[], incoming: NormalizedItem[]): NormalizedItem[] {
+  if (!incoming.length) return previous
+  const byGid = new Map(previous.map((item) => [item.gid, item]))
+  let changed = false
+  for (const item of incoming) {
+    const old = byGid.get(item.gid)
+    if (!old || historySignature(old) !== historySignature(item)) {
+      byGid.set(item.gid, item)
+      changed = true
+    }
+  }
+  if (!changed) return previous
+  return [...byGid.values()].slice(-MAX_HISTORY)
 }
 
 export interface DownloadsApi {
@@ -143,6 +221,7 @@ export interface DownloadsApi {
   resume: (gid: string) => Promise<ActionResult>
   pauseAll: () => Promise<ActionResult>
   resumeAll: () => Promise<ActionResult>
+  move: (gid: string, direction: -1 | 1) => Promise<ActionResult>
   remove: (gid: string) => Promise<ActionResult>
   clearFinished: () => Promise<ActionResult>
   retry: (gid: string) => Promise<ActionResult>
@@ -153,8 +232,12 @@ export interface DownloadsApi {
 export function useDownloads(ready: boolean): DownloadsApi {
   const [active, setActive] = useState<NormalizedItem[]>([])
   const [waiting, setWaiting] = useState<NormalizedItem[]>([])
-  const [completed, setCompleted] = useState<NormalizedItem[]>([])
-  const [failed, setFailed] = useState<NormalizedItem[]>([])
+  const [history, setHistory] = useState<NormalizedItem[]>(() => readHistory())
+  const historyRef = useRef(history)
+  historyRef.current = history
+  const liveStopped = useRef(new Set<string>())
+  const completed = useMemo(() => history.filter((item) => item.status === 'complete'), [history])
+  const failed = useMemo(() => history.filter((item) => item.status === 'error'), [history])
   const [globalStat, setGlobalStat] = useState({
     downloadSpeed: 0,
     uploadSpeed: 0,
@@ -169,6 +252,8 @@ export function useDownloads(ready: boolean): DownloadsApi {
   /** Monotonic poll id: only the newest poll may apply its snapshot. */
   const seq = useRef(0)
   const polling = useRef(false)
+  /** Source URLs/options for current-session downloads, used by Retry. */
+  const sources = useRef(new Map<string, { uris: string[]; options: Record<string, unknown> }>())
 
   const poll = useCallback(async (force: boolean): Promise<void> => {
     if (!readyRef.current) return
@@ -193,9 +278,15 @@ export function useDownloads(ready: boolean): DownloadsApi {
       })
       setActive(((activeResult || []) as DownloadItem[]).map(normalize))
       setWaiting(((waitingResult || []) as DownloadItem[]).map(normalize))
-      const stopped = ((stoppedResult || []) as DownloadItem[]).map(normalize)
-      setCompleted(stopped.filter((item) => item.status === 'complete'))
-      setFailed(stopped.filter((item) => item.status !== 'complete'))
+      const stoppedRaw = ((stoppedResult || []) as DownloadItem[]).map(normalize)
+      liveStopped.current = new Set(stoppedRaw.map((item) => item.gid))
+      const stopped = stoppedRaw.filter(
+        (item) => !(item.isMetadata && (item.followedBy?.length || item.status === 'complete'))
+      )
+      const finished = stopped.filter(
+        (item) => (item.status === 'complete' || item.status === 'error') && !item.isMetadata
+      )
+      setHistory((previous) => mergeHistory(previous, finished))
       setError(null)
     } catch (pollError) {
       if (mine === seq.current) setError(errorText(pollError))
@@ -219,9 +310,32 @@ export function useDownloads(ready: boolean): DownloadsApi {
     return () => clearInterval(timer)
   }, [ready, refresh])
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        HISTORY_STORAGE_KEY,
+        JSON.stringify(
+          history.slice(-MAX_HISTORY).map((item) => ({
+            ...item,
+            files: historyFileLimit(item.files)
+          }))
+        )
+      )
+    } catch {
+      /* storage can be unavailable or full; history is a convenience */
+    }
+  }, [history])
+
   const addUrls = useCallback(
     async (urls: string[], options?: Record<string, unknown>) => {
-      const result = await window.api.rpc.call('aria2.addUri', [urls, options || {}])
+      const opts = options || {}
+      const result = await window.api.rpc.call('aria2.addUri', [urls, opts])
+      const gids = Array.isArray(result)
+        ? result.filter((gid): gid is string => typeof gid === 'string')
+        : typeof result === 'string'
+          ? [result]
+          : []
+      for (const gid of gids) sources.current.set(gid, { uris: [...urls], options: { ...opts } })
       void refreshNow()
       return result
     },
@@ -270,10 +384,24 @@ export function useDownloads(ready: boolean): DownloadsApi {
   )
   const pauseAll = useCallback(() => act(() => window.api.rpc.call('aria2.pauseAll', [])), [act])
   const resumeAll = useCallback(() => act(() => window.api.rpc.call('aria2.unpauseAll', [])), [act])
+  const move = useCallback(
+    (gid: string, direction: -1 | 1) =>
+      act(() => window.api.rpc.call('aria2.changePosition', [gid, direction, 'POS_CUR'])),
+    [act]
+  )
 
   const remove = useCallback(
     async (gid: string): Promise<ActionResult> => {
       const errors: string[] = []
+      const fromHistory = historyRef.current.some((entry) => entry.gid === gid)
+      sources.current.delete(gid)
+      if (fromHistory && !liveStopped.current.has(gid)) {
+        // A completed/failed record restored from local history is no longer
+        // present in the engine; removing it is a pure list operation.
+        setHistory((previous) => previous.filter((entry) => entry.gid !== gid))
+        await refreshNow()
+        return { ok: true }
+      }
       // `remove` (not forceRemove) lets aria2 unregister torrent trackers.
       try {
         await window.api.rpc.call('aria2.remove', [gid])
@@ -286,6 +414,9 @@ export function useDownloads(ready: boolean): DownloadsApi {
         errors.push(errorText(removeError))
       }
       await refreshNow()
+      if (errors.length < 2) {
+        setHistory((previous) => previous.filter((entry) => entry.gid !== gid))
+      }
       // The result entry can appear a moment after removal: retry once.
       try {
         const stopped = (await window.api.rpc.call('aria2.tellStopped', [
@@ -305,35 +436,50 @@ export function useDownloads(ready: boolean): DownloadsApi {
     [refreshNow]
   )
 
-  const clearFinished = useCallback(
-    () => act(() => window.api.rpc.call('aria2.purgeDownloadResult', [])),
-    [act]
+  const clearFinished = useCallback(async (): Promise<ActionResult> => {
+    try {
+      await window.api.rpc.call('aria2.purgeDownloadResult', [])
+    } catch (purgeError) {
+      return { ok: false, error: errorText(purgeError) }
+    }
+    setHistory([])
+    liveStopped.current.clear()
+    await refreshNow()
+    return { ok: true }
+  }, [refreshNow])
+
+  const find = useCallback(
+    (gid: string): NormalizedItem | undefined =>
+      [...active, ...waiting, ...completed, ...failed].find((item) => item.gid === gid),
+    [active, waiting, completed, failed]
   )
 
   const retry = useCallback(
     async (gid: string): Promise<ActionResult> => {
+      const source = sources.current.get(gid)
+      const item = find(gid)
+      const urls = source?.uris?.length
+        ? source.uris
+        : (item?.files ?? []).flatMap((file) =>
+            (file.uris ?? []).map((uri) => uri.uri).filter((uri): uri is string => !!uri)
+          )
+      if (!urls.length) return { ok: false, error: 'no-uri' }
+      const options: Record<string, unknown> = { ...(source?.options ?? {}) }
+      if (!options.dir && item?.dir) options.dir = item.dir
       try {
-        const uris = (await window.api.rpc.call('aria2.getUris', [gid])) as Array<{ uri?: string }>
-        const urls = (uris || []).map((entry) => entry.uri).filter((uri): uri is string => !!uri)
-        if (!urls.length) return { ok: false, error: 'no-uri' }
-        const options = (await window.api.rpc.call('aria2.getOption', [gid]).catch(() => ({}))) as {
-          dir?: string
-        }
+        sources.current.delete(gid)
         await window.api.rpc.call('aria2.removeDownloadResult', [gid]).catch(() => {})
-        await window.api.rpc.call('aria2.addUri', [urls, options.dir ? { dir: options.dir } : {}])
+        const result = await window.api.rpc.call('aria2.addUri', [urls, options])
+        const newGid = typeof result === 'string' ? result : ''
+        if (newGid) sources.current.set(newGid, { uris: [...urls], options: { ...options } })
+        setHistory((previous) => previous.filter((entry) => entry.gid !== gid))
         await refreshNow()
         return { ok: true }
       } catch (retryError) {
         return { ok: false, error: errorText(retryError) }
       }
     },
-    [refreshNow]
-  )
-
-  const find = useCallback(
-    (gid: string): NormalizedItem | undefined =>
-      [...active, ...waiting, ...completed, ...failed].find((item) => item.gid === gid),
-    [active, waiting, completed, failed]
+    [find, refreshNow]
   )
 
   /**
@@ -410,6 +556,7 @@ export function useDownloads(ready: boolean): DownloadsApi {
     resume,
     pauseAll,
     resumeAll,
+    move,
     remove,
     clearFinished,
     retry,

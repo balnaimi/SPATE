@@ -36,9 +36,9 @@ export class TrayController {
     this.ctx = ctx
   }
 
-  create(): void {
+  create(): boolean {
     const p = iconPath('icon.png')
-    if (!p) return
+    if (!p) return false
     // A tray is a nice-to-have: some minimal desktops and headless sessions
     // have no status-notifier host, and that must never stop the app.
     try {
@@ -49,10 +49,17 @@ export class TrayController {
       this.tray.on('click', () => this.ctx.showWindow())
       this.tray.on('double-click', () => this.ctx.showWindow())
       this.rebuildMenu()
+      return true
     } catch (e) {
       console.error('[tray] unavailable:', e instanceof Error ? e.message : e)
       this.tray = null
+      return false
     }
+  }
+
+  /** Whether a status-notifier tray icon was created on this desktop. */
+  isAvailable(): boolean {
+    return this.tray !== null
   }
 
   rebuildMenu(): void {

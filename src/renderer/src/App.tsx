@@ -22,6 +22,7 @@ import EngineBanner from './components/EngineBanner'
 import Toast, { type ToastData, type ToastKind } from './components/Toast'
 import ConfirmDialog from './components/ConfirmDialog'
 import { BrandMark } from './components/Brand'
+import { shortcutAction } from './shortcuts'
 
 const UPDATE_DISMISS_KEY = 'spate.dismissUpdate'
 
@@ -56,7 +57,6 @@ export default function App() {
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [dismissedUpdate, setDismissedUpdate] = useState<string>(() => readDismissedUpdate())
   const [checkingUpdate, setCheckingUpdate] = useState(false)
-  const [clipboardUrl, setClipboardUrl] = useState<string | null>(null)
   const [addPrefill, setAddPrefill] = useState('')
   const [showAdd, setShowAdd] = useState(false)
   const [showLog, setShowLog] = useState(false)
@@ -107,15 +107,15 @@ export default function App() {
     setState(next)
   }, [])
 
-  const openAdd = useCallback(
-    (prefill?: string | null): void => {
-      const initial = (prefill ?? clipboardUrl ?? '').trim()
-      setAddPrefill(initial)
-      setClipboardUrl(null)
-      setShowAdd(true)
-    },
-    [clipboardUrl]
-  )
+  const handleSettingsDirty = useCallback((dirty: boolean): void => {
+    setSettingsDirty(dirty)
+    void window.api.settings.setDirty(dirty).catch(() => {})
+  }, [])
+
+  const openAdd = useCallback((prefill?: string | null): void => {
+    setAddPrefill((prefill ?? '').trim())
+    setShowAdd(true)
+  }, [])
 
   const closeAdd = useCallback((): void => {
     setShowAdd(false)
@@ -157,8 +157,8 @@ export default function App() {
             notify(t('update.upToDate'), 'success')
           }
         }
-      } catch (checkError) {
-        if (manual) notify(getErrorMessage(checkError) || t('update.failed'), 'error')
+      } catch {
+        if (manual) notify(t('update.failed'), 'error')
       } finally {
         setCheckingUpdate(false)
       }
@@ -275,7 +275,6 @@ export default function App() {
     const offClipboard = window.api.on('clipboard:url', (payload) => {
       const url = typeof payload === 'string' ? payload : ''
       if (!url) return
-      setClipboardUrl(url)
       notify(t('toast.urlCaptured'), 'info', {
         label: t('toast.addLink'),
         onAction: () => openAdd(url)
@@ -333,6 +332,30 @@ export default function App() {
   }, [])
 
   const downloads = useDownloads(engine.ready)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented) return
+      const action = shortcutAction(event, {
+        page,
+        engineReady: engine.ready,
+        modalOpen: document.querySelector('[role="dialog"]') !== null
+      })
+      if (!action) return
+      event.preventDefault()
+      if (action === 'new-download') {
+        openAdd()
+      } else if (action === 'search') {
+        const input = document.querySelector<HTMLInputElement>('input[type="search"]')
+        input?.focus()
+        input?.select()
+      } else {
+        requestNavigate('settings')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [engine.ready, openAdd, page, requestNavigate])
 
   if (!state) {
     return (
@@ -415,7 +438,7 @@ export default function App() {
               onCheckUpdates={() => void checkUpdates(true)}
               checkingUpdate={checkingUpdate}
               onShowLog={() => setShowLog(true)}
-              onDirtyChange={setSettingsDirty}
+              onDirtyChange={handleSettingsDirty}
               notify={notify}
             />
           )}

@@ -41,7 +41,8 @@ function rotateIfNeeded(incomingBytes: number): void {
  * every failure is swallowed.
  */
 export function log(scope: string, message: unknown): void {
-  const text = message instanceof Error ? (message.stack ?? message.message) : String(message)
+  const rawText = message instanceof Error ? (message.stack ?? message.message) : String(message)
+  const text = redactSecrets(rawText)
   const line = `${new Date().toISOString()} [${scope}] ${text.replace(/\s+$/, '')}\n`
   if (!logFile) {
     // Before boot finishes there is nowhere to write; keep it on stderr.
@@ -55,6 +56,20 @@ export function log(scope: string, message: unknown): void {
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * Remove credentials from text that is about to be logged. This covers URL
+ * userinfo, aria2's credential options, and command-line style values.
+ */
+export function redactSecrets(text: string): string {
+  return String(text)
+    .replace(/\b((?:https?|ftp|sftp):\/\/)[^\s/@]+@/gi, '$1***@')
+    .replace(
+      /("(?:http-passwd|ftp-passwd|sftp-passwd|private-key)"\s*:\s*")[^"]*(")/gi,
+      '$1[redacted]$2'
+    )
+    .replace(/(--(?:http-passwd|ftp-passwd|sftp-passwd|private-key)=)\S+/gi, '$1[redacted]')
 }
 
 /** The last part of the log, for the in-app viewer. */

@@ -45,6 +45,8 @@ export interface Settings {
 export interface AppState {
   settings: Settings
   version: string
+  /** False when this desktop has no status-notifier tray host. */
+  trayAvailable: boolean
 }
 
 export interface UpdateInfo {
@@ -89,6 +91,8 @@ export interface DownloadItem {
   infoHash?: string
   followedBy?: string[]
   following?: string
+  /** Present on BitTorrent status objects while seeding. */
+  seeder?: string | boolean
 }
 
 export interface GlobalStat {

@@ -94,7 +94,8 @@
     "completedEmptyTitle": "No completed downloads",
     "completedEmptyBody": "Finished files collect here until you clear them.",
     "failedEmptyTitle": "No failed downloads",
-    "failedEmptyBody": "Anything that stops with an error appears here."
+    "failedEmptyBody": "Anything that stops with an error appears here.",
+    "metadataName": "Fetching torrent metadata"
   },
   "status": {
     "active": "Downloading",
@@ -103,7 +104,8 @@
     "complete": "Completed",
     "error": "Failed",
     "removed": "Removed",
-    "torrent": "Torrent"
+    "torrent": "Torrent",
+    "seeding": "Seeding"
   },
   "card": {
     "eta": "ETA",
@@ -135,7 +137,9 @@
     "replaceAndRetry": "Delete the existing file and retry",
     "replacedRetrying": "Existing file deleted, retrying",
     "deletedReadd": "Existing file deleted. Add the link again to download it.",
-    "detailsCopied": "Download details copied."
+    "detailsCopied": "Download details copied.",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "add": {
     "title": "New download",
@@ -174,7 +178,17 @@
     "partialTitle": "File is incomplete",
     "partialBody": "These files are already partly downloaded: {{names}}. The download will continue where it stopped.",
     "continue": "Continue",
-    "fileFilter": "Torrent and metalink files"
+    "fileFilter": "Torrent and metalink files",
+    "ignoredCount": "Ignored {{count}} line(s) with no supported link.",
+    "willAddBoth": "This will add {{links}} link(s) and {{files}} file(s).",
+    "authTitle": "Authentication (optional)",
+    "username": "Username",
+    "password": "Password",
+    "privateKey": "SFTP private key",
+    "privateKeyPlaceholder": "Choose a key file…",
+    "chooseKey": "Choose key",
+    "clearKey": "Remove private key",
+    "authHint": "Used for HTTP, FTP, and SFTP links added here. Passwords are redacted from the diagnostic log and are not stored in SPATE history."
   },
   "settings": {
     "save": "Save changes",
@@ -207,7 +221,9 @@
       "clipboardWatch": "Watch the clipboard",
       "clipboardWatchHint": "Offer new links as soon as you copy them.",
       "categoriesTitle": "Category folders",
-      "categoriesHint": "These folders sit inside your download folder and are offered when you add a download."
+      "categoriesHint": "These folders sit inside your download folder and are offered when you add a download.",
+      "trayUnavailable": "No system tray is available on this desktop. The window will stay visible when closed, and SPATE cannot start hidden.",
+      "categoryInvalid": "Category folders must be a single folder name, with no slashes."
     },
     "performance": {
       "title": "Connections",
@@ -300,7 +316,8 @@
     "addLink": "Add link",
     "logCopied": "Log copied to the clipboard.",
     "selectionCopied": "Selection copied to the clipboard.",
-    "detailsCopied": "Download details copied."
+    "detailsCopied": "Download details copied.",
+    "filesDeleted": "Deleted the partial files."
   },
   "tray": {
     "open": "Open SPATE",
@@ -374,5 +391,17 @@
     "software": "Software",
     "document": "Documents",
     "image": "Images"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "newDownload": "New download",
+    "search": "Search downloads",
+    "settings": "Open settings"
+  },
+  "removePartial": {
+    "title": "Remove active download?",
+    "body": "The partial file stays on disk so you can resume later. Choose Delete files too to erase it now.",
+    "keep": "Remove from list",
+    "delete": "Delete files too"
   }
 }

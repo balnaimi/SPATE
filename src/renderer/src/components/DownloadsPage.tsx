@@ -183,6 +183,7 @@ export default function DownloadsPage({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('search.placeholder')}
               aria-label={t('search.placeholder')}
+              aria-keyshortcuts="Control+F Meta+F"
             />
             {query && (
               <button
@@ -241,6 +242,7 @@ export default function DownloadsPage({
               downloads={downloads}
               disabled={!engineReady}
               notify={notify}
+              showQueueActions={tab === 'queue'}
             />
           ))}
         </div>

@@ -1,0 +1,528 @@
+/* global window, document */
+// BrowserWindow end-to-end regression coverage for the issues fixed after the
+// 1.0.2 QA review. These tests use the real Electron runtime and the bundled
+// aria2 engine, not a mocked renderer.
+import test, { after, before } from 'node:test'
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve, sep } from 'node:path'
+import { createRequire } from 'node:module'
+import { _electron as electron } from 'playwright-core'
+import electronPath from 'electron'
+
+const require = createRequire(import.meta.url)
+const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
+const ROOT = process.cwd()
+const ENGINE = join(ROOT, 'resources', 'aria2c')
+const token = Math.random().toString(36).slice(2, 10)
+const helloName = `hello-${token}.txt`
+const switchName = `switch-${token}.txt`
+const raceName = `race-${token}.txt`
+const helloBody = Buffer.from(`hello ${token}\n`.repeat(128))
+const switchBody = Buffer.from(`switched ${token}\n`.repeat(64))
+const raceBody = Buffer.from('finished just after launch\n')
+
+let home
+let env
+let server
+let port
+let app
+let page
+let downloadDir
+let originalClipboard = null
+let switchFails = true
+
+const SITE_MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.xml': 'application/xml',
+  '.txt': 'text/plain; charset=utf-8'
+}
+
+function startServer() {
+  return new Promise((resolve, reject) => {
+    server = http.createServer((request, response) => {
+      const pathname = new URL(request.url || '/', 'http://127.0.0.1').pathname
+      if (pathname.startsWith('/site/')) {
+        serveSite(pathname, response)
+        return
+      }
+      if (pathname === `/${raceName}`) {
+        sendFile(request, response, raceBody)
+        return
+      }
+      if (pathname === `/${switchName}`) {
+        if (switchFails) {
+          response.writeHead(404, { 'Content-Type': 'text/plain' })
+          response.end('not found')
+          return
+        }
+        sendFile(request, response, switchBody)
+        return
+      }
+      if (pathname === `/${helloName}`) {
+        sendFile(request, response, helloBody)
+        return
+      }
+      response.writeHead(404, { 'Content-Type': 'text/plain' })
+      response.end('not found')
+    })
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      port = server.address().port
+      resolve()
+    })
+  })
+}
+
+function serveSite(pathname, response) {
+  const siteRoot = join(ROOT, 'site')
+  let relative
+  try {
+    relative = decodeURIComponent(pathname.slice('/site/'.length))
+  } catch {
+    relative = ''
+  }
+  if (!relative) relative = 'index.html'
+  const file = resolve(siteRoot, relative)
+  if (file !== siteRoot && !file.startsWith(siteRoot + sep)) {
+    response.writeHead(403)
+    response.end('Forbidden')
+    return
+  }
+  if (!existsSync(file)) {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+    response.end('Not found')
+    return
+  }
+  const extension = file.slice(file.lastIndexOf('.'))
+  response.writeHead(200, {
+    'Content-Type': SITE_MIME[extension] || 'application/octet-stream'
+  })
+  response.end(readFileSync(file))
+}
+
+function sendFile(request, response, body) {
+  const range = request.headers.range
+  if (range) {
+    const match = /^bytes=(\d+)-(\d*)$/.exec(range)
+    if (match) {
+      const start = Number(match[1])
+      const end = match[2] ? Math.min(Number(match[2]), body.length - 1) : body.length - 1
+      if (start >= body.length) {
+        response.writeHead(416, { 'Content-Range': `bytes */${body.length}` })
+        response.end()
+        return
+      }
+      response.writeHead(206, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': end - start + 1,
+        'Content-Range': `bytes ${start}-${end}/${body.length}`,
+        'Accept-Ranges': 'bytes'
+      })
+      response.end(request.method === 'HEAD' ? undefined : body.subarray(start, end + 1))
+      return
+    }
+  }
+  response.writeHead(200, {
+    'Content-Type': 'application/octet-stream',
+    'Content-Length': body.length,
+    'Accept-Ranges': 'bytes'
+  })
+  response.end(request.method === 'HEAD' ? undefined : body)
+}
+
+async function waitForEngine(targetPage) {
+  await targetPage.waitForFunction(
+    () => Boolean(document.querySelector('.engine-card.engine-online')),
+    undefined,
+    { timeout: 30_000 }
+  )
+}
+
+async function setSiteMode(sitePage, lang, theme) {
+  await sitePage.evaluate(
+    ({ lang, theme }) => {
+      localStorage.setItem('spate-site-lang', lang)
+      localStorage.setItem('spate-site-theme', theme)
+    },
+    { lang, theme }
+  )
+  await sitePage.reload({ waitUntil: 'domcontentloaded' })
+  await sitePage.waitForFunction(
+    ({ lang, theme }) => {
+      const root = document.documentElement
+      const label = document.querySelector('#language-toggle [data-i18n="nav.language"]')
+      return (
+        root.lang === lang &&
+        root.dataset.theme === theme &&
+        root.classList.contains('dark') === (theme === 'dark') &&
+        label?.textContent?.trim() === (lang === 'en' ? 'Arabic' : 'English')
+      )
+    },
+    { lang, theme },
+    { timeout: 15_000 }
+  )
+  await sitePage.waitForTimeout(300)
+}
+
+async function launchApp() {
+  const electronApp = await electron.launch({
+    executablePath: electronPath,
+    args: ['.', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
+    cwd: ROOT,
+    env,
+    timeout: 60_000
+  })
+  const window = await electronApp.firstWindow({ timeout: 60_000 })
+  await window.waitForLoadState('domcontentloaded')
+  await waitForEngine(window)
+  return { electronApp, window }
+}
+
+async function addDownload(url) {
+  await page.getByRole('button', { name: 'New download' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Download links').fill(url)
+  await dialog.getByRole('button', { name: 'Start download' }).click()
+  await dialog.waitFor({ state: 'hidden', timeout: 30_000 })
+}
+
+async function waitForRow(className, name) {
+  await page.locator(`.download-row.${className}`, { hasText: name }).first().waitFor({
+    state: 'visible',
+    timeout: 30_000
+  })
+}
+
+async function readDownloaded(name) {
+  const file = join(downloadDir, name)
+  assert.ok(existsSync(file), `expected ${file} to exist`)
+  return readFileSync(file)
+}
+
+async function audit(targetPage, label) {
+  const hasAxe = await targetPage.evaluate(() => Boolean(window.axe))
+  if (!hasAxe) await targetPage.evaluate(axeSource)
+  const results = await targetPage.evaluate(async () => {
+    return await window.axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] }
+    })
+  })
+  const summary = results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    targets: violation.nodes.map((node) => node.target.join(' ')).slice(0, 5)
+  }))
+  assert.equal(
+    results.violations.length,
+    0,
+    `${label} has accessibility violations: ${JSON.stringify(summary, null, 2)}`
+  )
+}
+
+async function setEffectiveTheme(wanted) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
+    if (dark === (wanted === 'dark')) return
+    await page.locator('.theme-toggle').click()
+    await page.waitForTimeout(150)
+  }
+  throw new Error(`could not switch to the ${wanted} theme`)
+}
+
+before(async () => {
+  if (!existsSync(ENGINE)) {
+    throw new Error('resources/aria2c is missing; run bash scripts/build_aria2.sh before test:e2e')
+  }
+  home = mkdtempSync(join(tmpdir(), 'spate-e2e-'))
+  env = {
+    ...process.env,
+    HOME: home,
+    XDG_CONFIG_HOME: join(home, '.config'),
+    XDG_CACHE_HOME: join(home, '.cache'),
+    ELECTRON_DISABLE_SECURITY_WARNINGS: 'true'
+  }
+  delete env.ELECTRON_RUN_AS_NODE
+  delete env.ELECTRON_RENDERER_URL
+  await startServer()
+
+  const launched = await launchApp()
+  app = launched.electronApp
+  page = launched.window
+  originalClipboard = await app.evaluate(async ({ clipboard }) => await clipboard.readText())
+  downloadDir = await page.evaluate(async () => await window.api.settings.get('downloadDir'))
+  assert.equal(typeof downloadDir, 'string')
+  mkdirSync(downloadDir, { recursive: true })
+})
+
+after(async () => {
+  if (app) {
+    try {
+      if (originalClipboard !== null) {
+        await app.evaluate(async ({ clipboard }, text) => {
+          await clipboard.writeText(text)
+        }, originalClipboard)
+      }
+    } catch {
+      /* keep the test teardown quiet */
+    }
+    await app.close().catch(() => {})
+    app = null
+  }
+  if (server) {
+    await new Promise((resolve) => server.close(resolve))
+  }
+  if (home) rmSync(home, { recursive: true, force: true })
+})
+
+test('downloads a file, retries a failed HTTP link, and saves both', async () => {
+  const helloUrl = `http://127.0.0.1:${port}/${helloName}`
+  await addDownload(helloUrl)
+  await waitForRow('row-complete', helloName)
+  assert.deepEqual(await readDownloaded(helloName), helloBody)
+
+  const switchUrl = `http://127.0.0.1:${port}/${switchName}`
+  await addDownload(switchUrl)
+  await waitForRow('row-error', switchName)
+  const failedRow = page.locator('.download-row.row-error', { hasText: switchName }).first()
+  const failureText = await failedRow.innerText()
+  assert.ok(
+    !failureText.includes('No URI data is available'),
+    'the failed row must not show aria2.getUris error text'
+  )
+  await audit(page, 'failed download row')
+
+  switchFails = false
+  await failedRow.getByRole('button', { name: 'Retry' }).click()
+  await waitForRow('row-complete', switchName)
+  assert.deepEqual(await readDownloaded(switchName), switchBody)
+
+  await page.waitForFunction(
+    ({ hello, switched }) => {
+      const text = localStorage.getItem('spate.history.v1') || ''
+      return text.includes(hello) && text.includes(switched)
+    },
+    { hello: helloName, switched: switchName },
+    { timeout: 15_000 }
+  )
+})
+
+test('never pre-fills the Add dialog implicitly, but the toast action does', async () => {
+  const first = `https://example.com/clip-first-${token}.txt`
+  await app.evaluate(async ({ clipboard }, text) => {
+    await clipboard.writeText(text)
+  }, first)
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'A link was found' })
+    .waitFor({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'New download' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Download links').waitFor()
+  assert.equal(await dialog.getByLabel('Download links').inputValue(), '')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  // Let the first clipboard toast expire so the next click can only target a
+  // freshly created toast for the second URL.
+  await page
+    .locator('.toast')
+    .waitFor({ state: 'detached', timeout: 10_000 })
+    .catch(() => {})
+
+  const second = `https://example.com/clip-second-${token}.txt`
+  await app.evaluate(async ({ clipboard }, text) => {
+    await clipboard.writeText(text)
+  }, second)
+  await page.getByRole('button', { name: 'Add link' }).waitFor({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Add link' }).click()
+  const prefilled = page.getByRole('dialog')
+  await prefilled.getByLabel('Download links').waitFor()
+  assert.equal(await prefilled.getByLabel('Download links').inputValue(), second)
+  await prefilled.getByRole('button', { name: 'Close' }).click()
+  await prefilled.waitFor({ state: 'hidden' })
+})
+
+test('keeps completed history after the app restarts', async () => {
+  await app.evaluate(async ({ clipboard }, text) => {
+    await clipboard.writeText(text)
+  }, originalClipboard ?? '')
+  await app.close()
+  app = null
+
+  const launched = await launchApp()
+  app = launched.electronApp
+  page = launched.window
+
+  await page
+    .locator('.download-row.row-complete', { hasText: helloName })
+    .first()
+    .waitFor({ state: 'visible', timeout: 20_000 })
+  await page
+    .locator('.download-row.row-complete', { hasText: switchName })
+    .first()
+    .waitFor({ state: 'visible', timeout: 20_000 })
+})
+
+test('has no automated accessibility violations in the main regression screens', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setEffectiveTheme('light')
+  await audit(page, 'light downloads')
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('heading', { name: 'Where downloads live' }).waitFor()
+  const category = page.getByLabel('Video')
+  const original = await category.inputValue()
+  await category.fill(`${original}Edited`)
+  await page.getByText('Unsaved changes').waitFor()
+  await audit(page, 'light settings general with unsaved changes')
+  await category.fill(original)
+  await page.getByText('Unsaved changes').waitFor({ state: 'detached' })
+
+  await page.getByRole('tab', { name: 'Schedule' }).click()
+  await audit(page, 'light settings schedule')
+
+  await setEffectiveTheme('dark')
+  await page.getByRole('tab', { name: 'About' }).click()
+  await page.getByRole('heading', { name: 'About SPATE' }).waitFor()
+  await audit(page, 'dark settings about')
+
+  await page.getByRole('button', { name: 'Open diagnostic log' }).last().click()
+  const logDialog = page.getByRole('dialog')
+  await logDialog.waitFor()
+  await logDialog.locator('.log-view').waitFor({ timeout: 10_000 })
+  await audit(page, 'dark log dialog')
+  await logDialog.getByRole('button', { name: 'Close' }).click()
+  await logDialog.waitFor({ state: 'hidden' })
+
+  await page.getByRole('button', { name: 'Downloads' }).click()
+  await page.getByRole('button', { name: 'New download' }).click()
+  const addDialog = page.getByRole('dialog')
+  await addDialog.waitFor()
+  await addDialog.locator('summary').click()
+  await audit(page, 'dark add dialog and advanced options')
+  await addDialog.getByRole('button', { name: 'Close' }).click()
+  await addDialog.waitFor({ state: 'hidden' })
+})
+
+test('renders the website accessibly with a working mobile navigation menu', async () => {
+  const siteUrl = `http://127.0.0.1:${port}/site/`
+  const siteWindow = app.waitForEvent('window')
+  await app.evaluate(async ({ BrowserWindow }, url) => {
+    const site = new BrowserWindow({
+      width: 1280,
+      height: 900,
+      show: true,
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+    })
+    await site.loadURL(url)
+  }, siteUrl)
+  const sitePage = await siteWindow
+  await sitePage.waitForLoadState('domcontentloaded')
+  await sitePage.emulateMedia({ reducedMotion: 'reduce' })
+
+  await setSiteMode(sitePage, 'en', 'light')
+  await audit(sitePage, 'website light English')
+  await setSiteMode(sitePage, 'ar', 'light')
+  await audit(sitePage, 'website light Arabic')
+  await setSiteMode(sitePage, 'en', 'dark')
+  await audit(sitePage, 'website dark English')
+  await setSiteMode(sitePage, 'en', 'light')
+
+  await app.evaluate(({ BrowserWindow }, url) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (window.webContents.getURL().startsWith(url)) window.setContentSize(390, 844)
+    }
+  }, siteUrl)
+  await sitePage.waitForFunction(() => window.innerWidth <= 1020, undefined, { timeout: 10_000 })
+  await sitePage.locator('#nav-toggle').waitFor({ state: 'visible' })
+  assert.equal(await sitePage.locator('#site-nav').isVisible(), false)
+  await audit(sitePage, 'website mobile light English')
+
+  await sitePage.locator('#nav-toggle').click()
+  await sitePage.waitForTimeout(300)
+  assert.equal(await sitePage.locator('#nav-toggle').getAttribute('aria-expanded'), 'true')
+  assert.equal(await sitePage.locator('#site-nav').isVisible(), true)
+  await audit(sitePage, 'website mobile open navigation')
+
+  await sitePage.locator('#site-nav a').first().click()
+  await sitePage.waitForTimeout(200)
+  assert.equal(await sitePage.locator('#nav-toggle').getAttribute('aria-expanded'), 'false')
+  assert.equal(await sitePage.locator('#site-nav').isVisible(), false)
+  await sitePage.close()
+})
+
+test('keeps a download that finishes in the startup cleanup window', async () => {
+  const startedAt = Date.now()
+  await app.close()
+  app = null
+  const launched = await launchApp()
+  app = launched.electronApp
+  page = launched.window
+
+  const raceUrl = `http://127.0.0.1:${port}/${raceName}`
+  const gid = await page.evaluate(
+    async ({ url, dir }) => await window.api.rpc.call('aria2.addUri', [[url], { dir }]),
+    { url: raceUrl, dir: downloadDir }
+  )
+  assert.equal(typeof gid, 'string')
+  const file = join(downloadDir, raceName)
+  const deadline = Date.now() + 3000
+  while (!existsSync(file) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  assert.ok(existsSync(file), 'the fast download should complete before the cleanup window ends')
+
+  const remaining = Math.max(0, 2600 - (Date.now() - startedAt))
+  if (remaining) await new Promise((resolve) => setTimeout(resolve, remaining))
+
+  const stopped = await page.evaluate(async () => {
+    return await window.api.rpc.call('aria2.tellStopped', [0, 100, ['gid', 'files', 'status']])
+  })
+  const kept =
+    Array.isArray(stopped) &&
+    stopped.some(
+      (entry) =>
+        Array.isArray(entry.files) &&
+        entry.files.some((file) => typeof file.path === 'string' && file.path.endsWith(raceName))
+    )
+  assert.equal(kept, true, 'startup cleanup must not purge a download added after launch')
+})
+
+test('asks before closing the window with unsaved Settings changes', async () => {
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('heading', { name: 'Where downloads live' }).waitFor()
+  await page.getByLabel('Video').fill('VideoUnsaved')
+  await page.getByText('Unsaved changes').waitFor()
+  await page.waitForTimeout(150)
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false })
+  })
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].close()
+  })
+  await page.waitForTimeout(300)
+  assert.ok(
+    app.windows().some((window) => window.url().includes('/out/renderer/')),
+    'a cancelled close must leave the window open'
+  )
+
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false })
+  })
+  const closed = app.waitForEvent('close')
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].close()
+  })
+  await closed
+  app = null
+  page = null
+})

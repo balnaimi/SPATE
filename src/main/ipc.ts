@@ -12,6 +12,7 @@ import type { Settings } from '../shared/types'
 import { checkForUpdates } from './updates'
 import { probeConnections } from './probe'
 import { clearLog, log, logInfo, logPath, readLog } from './logger'
+import { tr } from './locale'
 import { fetchTorrent, parseTorrent } from './torrent'
 import type { SettingsStore } from './store'
 import type { Aria2Manager } from './aria2'
@@ -72,6 +73,7 @@ const LOGGED_RPC = new Set([
   'aria2.forceRemove',
   'aria2.removeDownloadResult',
   'aria2.purgeDownloadResult',
+  'aria2.changePosition',
   'aria2.changeGlobalOption'
 ])
 
@@ -86,10 +88,21 @@ interface Ctx {
   scheduler: SpeedScheduler
   restartEngine: () => Promise<void>
   refreshTrayMenu: () => void
+  trayAvailable: boolean
+  setSettingsDirty: (dirty: boolean) => void
 }
 
 export function registerIpc(ctx: Ctx): void {
-  const { settings, aria2, clipboard, scheduler, restartEngine, refreshTrayMenu } = ctx
+  const {
+    settings,
+    aria2,
+    clipboard,
+    scheduler,
+    restartEngine,
+    refreshTrayMenu,
+    trayAvailable,
+    setSettingsDirty
+  } = ctx
 
   /** Directories the user explicitly chose (or that are configured). */
   const chosenDirs = new Set<string>()
@@ -140,7 +153,8 @@ export function registerIpc(ctx: Ctx): void {
   handle('app:version', () => app.getVersion())
   handle('app:getState', () => ({
     settings: settings.publicSettings(),
-    version: app.getVersion()
+    version: app.getVersion(),
+    trayAvailable
   }))
 
   handle('engine:restart', async () => {
@@ -178,6 +192,10 @@ export function registerIpc(ctx: Ctx): void {
       void scheduler.apply().catch(() => {})
     }
     return settings.publicSettings()
+  })
+
+  handle('settings:setDirty', (_e, dirty: unknown) => {
+    if (typeof dirty === 'boolean') setSettingsDirty(dirty)
   })
 
   handle('settings:reset', () => {
@@ -239,21 +257,7 @@ export function registerIpc(ctx: Ctx): void {
 
   handle('probe:connections', (_e, url: string) => probeConnections(url))
 
-  handle('update:check', async () => {
-    try {
-      return await checkForUpdates()
-    } catch {
-      return {
-        currentVersion: app.getVersion(),
-        latestVersion: app.getVersion(),
-        hasUpdate: false,
-        name: '',
-        url: '',
-        sha256Url: '',
-        sourceUrl: ''
-      }
-    }
-  })
+  handle('update:check', () => checkForUpdates())
 
   handle('shell:openExternal', async (_e, url: string) => {
     try {
@@ -429,6 +433,15 @@ export function registerIpc(ctx: Ctx): void {
     if (r.canceled || !r.filePaths[0]) return null
     rememberDir(r.filePaths[0])
     return r.filePaths[0]
+  })
+
+  handle('dialog:chooseKeyFile', async () => {
+    const lang = settings.get('language') === 'ar' ? 'ar' : 'en'
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      title: tr(lang, 'add.privateKey')
+    })
+    return result.canceled ? null : result.filePaths[0] || null
   })
 
   handle(

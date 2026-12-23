@@ -73,7 +73,12 @@ export const ALLOWED_DOWNLOAD_OPTIONS = new Set([
   'retry-wait',
   'timeout',
   'connect-timeout',
-  'seed-time'
+  'seed-time',
+  'http-user',
+  'http-passwd',
+  'ftp-user',
+  'ftp-passwd',
+  'private-key'
 ])
 
 /** Global options the renderer may change on a running engine. */
@@ -206,6 +211,7 @@ export const WRITABLE_SETTINGS_KEYS = new Set<keyof Settings>([
   'minimizeToTray',
   'startMinimized',
   'clipboardWatch',
+  'categories',
   'scheduler'
 ])
 
@@ -237,11 +243,16 @@ function sanitizeCategories(value: unknown): { items: Category[]; dropped: numbe
       dropped++
       continue
     }
+    const trimmedDir = dir.trim()
+    if (!trimmedDir || !safeFileName(trimmedDir)) {
+      dropped++
+      continue
+    }
     if (!Array.isArray(ext) || ext.some((e) => typeof e !== 'string')) {
       dropped++
       continue
     }
-    items.push({ id, dir, extensions: ext as string[] })
+    items.push({ id, dir: trimmedDir, extensions: ext as string[] })
   }
   return { items, dropped }
 }

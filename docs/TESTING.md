@@ -1,0 +1,68 @@
+# Testing SPATE
+
+## Unit and integration tests
+
+```bash
+npm test
+npm run test:coverage
+```
+
+`npm test` runs the Vitest suite: logic helpers, the settings store, IPC and
+engine RPC integration, React hook tests in jsdom, locale/source rules, and the
+website's static tests. `npm run test:coverage` uses the configured coverage
+floors.
+
+The aria2 integration tests need a real engine. If `resources/aria2c` exists, or
+`ARIA2C_PATH` points at a usable binary, they run. Otherwise the eight engine
+tests are skipped rather than failed:
+
+```bash
+bash scripts/build_aria2.sh
+npm test
+
+# Or use the engine already installed on the system:
+ARIA2C_PATH="$(command -v aria2c)" npm test
+```
+
+## End-to-end tests
+
+```bash
+node node_modules/electron/install.js  # Electron 45 downloads its runtime on first use
+npm run test:e2e
+```
+
+On a headless Linux machine, wrap the command in Xvfb:
+
+```bash
+xvfb-run -a npm run test:e2e
+```
+
+The end-to-end suite launches the built application with the real Electron
+runtime and the real aria2 engine. It covers:
+
+- an HTTP download completing, a failed link retrying, and the file contents;
+- the clipboard toast action and the absence of implicit clipboard prefill;
+- completed/failed history surviving an application restart;
+- axe accessibility checks on the downloads list, settings (including the
+  unsaved indicator), log dialog, Add dialog, and the website in light/dark and
+  English/Arabic modes, including the mobile navigation menu.
+
+The suite stores its state in a temporary HOME/XDG profile, runs its own local
+HTTP server, and restores the system clipboard when it finishes. It builds the
+renderer itself, so the only prerequisites are the aria2 engine and the Electron
+runtime.
+
+## Website preview
+
+```bash
+npm run site:serve
+```
+
+This serves `site/` on `http://127.0.0.1:4173/` for local checks.
+
+## CI and releases
+
+The CI workflow runs typechecking, linting, formatting, unit/integration tests,
+the production build, and the end-to-end suite under Xvfb. The release workflow
+runs the same checks before building the AppImage, then verifies and smoke-tests
+the packaged artifact.

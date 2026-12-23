@@ -25,4 +25,13 @@ describe('extractUrls', () => {
   it('extracts one URL per line', () => {
     expect(extractUrls('http://a.com\nhello\nftp://b.com')).toEqual(['http://a.com', 'ftp://b.com'])
   })
+
+  it('finds a URL surrounded by prose in the Add dialog', () => {
+    expect(extractUrls('Download this: https://example.com/file.zip now')).toEqual([
+      'https://example.com/file.zip'
+    ])
+    expect(extractUrls('copy this magnet:?xt=urn:btih:abc&dn=test.bin')).toEqual([
+      'magnet:?xt=urn:btih:abc&dn=test.bin'
+    ])
+  })
 })

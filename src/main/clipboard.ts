@@ -11,6 +11,7 @@ export class ClipboardMonitor extends EventEmitter {
   private settings: SettingsStore
   private timer: ReturnType<typeof setInterval> | null = null
   private last = ''
+  private primed = false
   enabled: boolean
 
   constructor(settings: SettingsStore) {
@@ -25,13 +26,30 @@ export class ClipboardMonitor extends EventEmitter {
       void clipboard
         .readText()
         .then((text) => {
-          this.last = text
+          this.last = (text || '').trim()
+          this.primed = true
         })
         .catch(() => {})
     }
   }
 
+  /**
+   * Ignore whatever was already on the clipboard when the app started. Only a
+   * copy made while SPATE is running should be offered as a new download.
+   */
+  private async prime(): Promise<void> {
+    if (!this.enabled) return
+    try {
+      this.last = ((await clipboard.readText()) || '').trim()
+    } catch {
+      /* an unreadable clipboard is treated as empty */
+    } finally {
+      this.primed = true
+    }
+  }
+
   start(): void {
+    void this.prime()
     this.timer = setInterval(() => void this.tick(), 1000)
   }
 
@@ -41,7 +59,7 @@ export class ClipboardMonitor extends EventEmitter {
   }
 
   private async tick(): Promise<void> {
-    if (!this.enabled) return
+    if (!this.enabled || !this.primed) return
     let text = ''
     try {
       text = await clipboard.readText()

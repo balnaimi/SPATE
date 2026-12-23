@@ -12,7 +12,8 @@
     "download": "Download",
     "source": "Source",
     "language": "Arabic",
-    "switchLanguage": "Switch to Arabic"
+    "switchLanguage": "Switch to Arabic",
+    "menu": "Menu"
   },
   "theme": {
     "system": "System",

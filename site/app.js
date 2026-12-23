@@ -337,12 +337,56 @@
     }
   }
 
+  function setNavOpen(open) {
+    var nav = document.getElementById('site-nav')
+    var toggle = document.getElementById('nav-toggle')
+    if (!nav || !toggle) return
+    nav.classList.toggle('is-open', open)
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false')
+  }
+
+  function bindNav() {
+    var nav = document.getElementById('site-nav')
+    var toggle = document.getElementById('nav-toggle')
+    if (!nav || !toggle) return
+    var narrow = window.matchMedia('(max-width: 1020px)')
+
+    toggle.addEventListener('click', function () {
+      setNavOpen(!nav.classList.contains('is-open'))
+    })
+
+    nav.addEventListener('click', function (event) {
+      var target = event.target
+      if (target && target.closest && target.closest('a')) setNavOpen(false)
+    })
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+        setNavOpen(false)
+        toggle.focus()
+      }
+    })
+
+    document.addEventListener('click', function (event) {
+      if (!nav.classList.contains('is-open')) return
+      var target = event.target
+      if (target && (nav.contains(target) || toggle.contains(target))) return
+      setNavOpen(false)
+    })
+
+    narrow.addEventListener('change', function () {
+      if (!narrow.matches) setNavOpen(false)
+    })
+  }
+
   function bindControls() {
     var themeButton = document.getElementById('theme-toggle')
     if (themeButton) themeButton.addEventListener('click', cycleTheme)
 
     var languageButton = document.getElementById('language-toggle')
     if (languageButton) languageButton.addEventListener('click', switchLanguage)
+
+    bindNav()
 
     media.addEventListener('change', function () {
       if (state.theme === 'system') applyTheme(false)

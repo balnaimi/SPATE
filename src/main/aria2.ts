@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import WebSocket from 'ws'
 import type { SettingsStore } from './store'
-import { log } from './logger'
+import { log, redactSecrets } from './logger'
 
 /**
  * Pull the download id out of an aria2 notification.
@@ -396,7 +396,7 @@ export class Aria2Manager extends EventEmitter {
     })
     const capture = (chunk: Buffer): void => {
       for (const raw of chunk.toString().split('\n')) {
-        const line = raw.trim()
+        const line = redactSecrets(raw.trim())
         if (!line) continue
         this.engineTail.push(line)
         if (this.engineTail.length > 60) this.engineTail.shift()

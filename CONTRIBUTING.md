@@ -18,13 +18,18 @@ SPATE targets Linux and Node.js 24.15 or newer (matching the Node.js 24 runtime 
 git clone https://github.com/balnaimi/SPATE.git
 cd SPATE
 npm ci
-# Build the bundled engine once for tests and packaging (Debian/Ubuntu):
+# Build the bundled engine once for tests and packaging (apt, dnf, pacman, zypper):
 sudo bash scripts/build_aria2.sh
 npm run dev
 ```
 
 A system `aria2c` can be used during development with `ARIA2C_PATH=/path/to/aria2c`.
-The release build always uses the bundled engine.
+The release build always uses the bundled engine. Electron 45 downloads its runtime
+on first use; if the app or end-to-end tests report a missing runtime, run
+`node node_modules/electron/install.js` once.
+
+The end-to-end suite also needs a display, or Xvfb on a headless machine. See
+[docs/TESTING.md](docs/TESTING.md) for details.
 
 The project keeps `typescript` on the newest release supported by the current
 `typescript-eslint`, and `@types/node` on the Node.js major that Electron ships.
@@ -33,14 +38,22 @@ Update those two together with Electron and lint upgrades.
 Useful commands:
 
 ```bash
-npm test             # unit and integration tests
+npm test             # unit, component, and integration tests
+npm run test:coverage # coverage report
+npm run test:e2e     # real BrowserWindow + aria2 end-to-end tests
 npm run typecheck    # all TypeScript projects
 npm run lint         # ESLint
 npm run format:check # Prettier
 npm run build        # electron-vite production build
 npm run dist         # build the Linux AppImage
+npm run site:serve   # preview the website locally
 npm run gen:icon     # regenerate build/icons from the SVG source
 ```
+
+The aria2 integration tests are skipped when no engine is available. Build the
+bundled engine or point `ARIA2C_PATH` at a system `aria2c` to run the complete
+suite. The end-to-end suite uses Playwright's Electron support and axe-core; it
+starts a local HTTP server and restores the system clipboard when it finishes.
 
 ## Code and language rules
 
@@ -54,6 +67,17 @@ npm run gen:icon     # regenerate build/icons from the SVG source
 - Keep both locale files at the same key set and without empty strings. The test
   suite checks parity and checks that the English HTML matches the English site
   locale.
+
+## Architecture and tests
+
+The main/renderer split, IPC boundary, aria2 lifecycle, history persistence, and
+credential handling are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Test layers, prerequisites, and the end-to-end suite are described in
+[docs/TESTING.md](docs/TESTING.md).
+
+Do not add secrets to source, fixtures, logs, or diagnostics. Credential fields are
+per-download options; the app redacts them from the diagnostic log and keeps them
+out of the local history.
 
 ## Semantics of a change
 
@@ -80,8 +104,10 @@ publishes the changelog section as the release notes.
 ## Pull requests
 
 - Keep the change focused and describe the user-visible effect.
-- Add or update tests when the change affects behavior.
-- Run `npm test`, `npm run typecheck`, `npm run lint`, and
+- Add or update tests when the change affects behavior. Use the end-to-end suite
+  for flows that depend on real Electron, aria2, or the website; use the unit and
+  component tests for logic and locale rules.
+- Run `npm test`, `npm run test:e2e`, `npm run typecheck`, `npm run lint`, and
   `npm run format:check` before opening the pull request.
 - Update both locales when adding interface text.
 - Never bump the version by hand for a change; leave it to the release step.

@@ -24,7 +24,8 @@ const api = {
       ipcRenderer.invoke('settings:get', key),
     set: (key: string | Partial<Settings>, value?: unknown): Promise<Settings> =>
       ipcRenderer.invoke('settings:set', key, value),
-    reset: (): Promise<Settings> => ipcRenderer.invoke('settings:reset')
+    reset: (): Promise<Settings> => ipcRenderer.invoke('settings:reset'),
+    setDirty: (dirty: boolean): Promise<void> => ipcRenderer.invoke('settings:setDirty', dirty)
   },
 
   rpc: {
@@ -98,7 +99,8 @@ const api = {
   dialog: {
     chooseDirectory: (): Promise<string | null> => ipcRenderer.invoke('dialog:chooseDirectory'),
     chooseFiles: (filters?: Array<{ name: string; extensions: string[] }>): Promise<string[]> =>
-      ipcRenderer.invoke('dialog:chooseFiles', filters)
+      ipcRenderer.invoke('dialog:chooseFiles', filters),
+    chooseKeyFile: (): Promise<string | null> => ipcRenderer.invoke('dialog:chooseKeyFile')
   },
 
   on: (channel: string, cb: (payload: unknown) => void): (() => void) => {

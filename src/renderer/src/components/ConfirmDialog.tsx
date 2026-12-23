@@ -10,6 +10,9 @@ interface ConfirmDialogProps {
   cancelLabel?: string
   danger?: boolean
   active?: boolean
+  /** Optional less-common secondary action, e.g. "delete files too". */
+  secondaryLabel?: string
+  onSecondary?: () => void
   onConfirm: () => void
   onCancel: () => void
 }
@@ -21,6 +24,8 @@ export default function ConfirmDialog({
   cancelLabel,
   danger = false,
   active = true,
+  secondaryLabel,
+  onSecondary,
   onConfirm,
   onCancel
 }: ConfirmDialogProps) {
@@ -43,6 +48,15 @@ export default function ConfirmDialog({
         <button type="button" className="button button-ghost" onClick={onCancel}>
           {cancelLabel ?? t('common.cancel')}
         </button>
+        {secondaryLabel && onSecondary && (
+          <button
+            type="button"
+            className="button button-ghost button-danger-text"
+            onClick={onSecondary}
+          >
+            {secondaryLabel}
+          </button>
+        )}
         <button
           type="button"
           className={`button ${danger ? 'button-danger' : 'button-primary'}`}

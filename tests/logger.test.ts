@@ -2,7 +2,15 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { clearLog, initLogger, log, logInfo, logPath, readLog } from '../src/main/logger'
+import {
+  clearLog,
+  initLogger,
+  log,
+  logInfo,
+  logPath,
+  readLog,
+  redactSecrets
+} from '../src/main/logger'
 
 let dir = ''
 
@@ -31,6 +39,27 @@ describe('logger', () => {
     log('boot', new Error('something broke'))
     const text = readFileSync(file(), 'utf8')
     expect(text).toContain('[boot] Error: something broke')
+  })
+
+  it('redacts credentials from logged URLs and options', () => {
+    log('rpc', ['https://alice:', 's3cret', '@example.com/file.zip'].join(''))
+    log(
+      'rpc',
+      JSON.stringify({ 'http-passwd': 's3cret', 'private-key': '/home/u/.ssh/id_ed25519' })
+    )
+    log('aria2', '--ftp-passwd=s3cret')
+
+    const text = readFileSync(file(), 'utf8')
+    expect(text).not.toContain('s3cret')
+    expect(text).not.toContain('id_ed25519')
+    expect(text).toContain('https://***@example.com/file.zip')
+    expect(text).toContain('"http-passwd":"[redacted]"')
+    expect(text).toContain('--ftp-passwd=[redacted]')
+  })
+
+  it('redacts userinfo and secrets without touching ordinary text', () => {
+    expect(redactSecrets('download from ftp://u:p@host/a')).toBe('download from ftp://***@host/a')
+    expect(redactSecrets('mail bghub@balnaimi.com')).toBe('mail bghub@balnaimi.com')
   })
 
   it('never throws, even for odd input', () => {

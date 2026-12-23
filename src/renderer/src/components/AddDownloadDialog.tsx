@@ -5,6 +5,7 @@ import {
   ClipboardPaste,
   FileUp,
   FolderOpen,
+  KeyRound,
   Link2,
   LoaderCircle,
   TriangleAlert,
@@ -15,6 +16,9 @@ import type { DownloadsApi } from '../downloads'
 import Modal from './Modal'
 import ConfirmDialog from './ConfirmDialog'
 import { getErrorMessage, joinPath } from '../lib'
+import { extractUrls } from '../../../shared/urls'
+import { credentialOptions } from '../credentials'
+import { probeConnectionOverrides } from '../connectionProbe'
 
 interface AddDownloadDialogProps {
   settings: Settings
@@ -39,10 +43,7 @@ function filenameFromUrl(url: string): string | null {
 }
 
 function supportedLinks(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => /^(https?|ftp|sftp):\/\//i.test(line) || /^magnet:\?/i.test(line))
+  return extractUrls(text)
 }
 
 export default function AddDownloadDialog({
@@ -61,6 +62,9 @@ export default function AddDownloadDialog({
   const [category, setCategory] = useState('')
   const [dir, setDir] = useState(settings.downloadDir || '')
   const [connections, setConnections] = useState('')
+  const [authUser, setAuthUser] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [privateKeyPath, setPrivateKeyPath] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [conflicts, setConflicts] = useState<string[] | null>(null)
@@ -69,6 +73,13 @@ export default function AddDownloadDialog({
 
   const categories = settings.categories || []
   const validUrls = useMemo(() => supportedLinks(urls), [urls])
+  const ignoredLines = useMemo(() => {
+    const lines = urls
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+    return lines.filter((line) => supportedLinks(line).length === 0).length
+  }, [urls])
   const confirmOpen = conflicts !== null || resumable !== null || stalled !== null
   const busyOrUnavailable = busy || !engineReady
 
@@ -82,6 +93,11 @@ export default function AddDownloadDialog({
   const pickDirectory = async (): Promise<void> => {
     const chosen = await window.api.dialog.chooseDirectory()
     if (chosen) setDir(chosen)
+  }
+
+  const pickKeyFile = async (): Promise<void> => {
+    const chosen = await window.api.dialog.chooseKeyFile()
+    if (chosen) setPrivateKeyPath(chosen)
   }
 
   const pickFiles = async (): Promise<void> => {
@@ -123,7 +139,12 @@ export default function AddDownloadDialog({
     'retry-wait': String(settings.retryWait),
     timeout: String(settings.timeout),
     'connect-timeout': String(settings.connectTimeout),
-    'seed-time': String(settings.seedTime)
+    'seed-time': String(settings.seedTime),
+    ...credentialOptions({
+      username: authUser,
+      password: authPassword,
+      privateKey: privateKeyPath
+    })
   })
 
   const connectionOverridesFor = async (url: string): Promise<Record<string, string>> => {
@@ -131,9 +152,7 @@ export default function AddDownloadDialog({
     if (!/^https?:/i.test(url)) return {}
     try {
       const probe = await window.api.probe.connections(url)
-      if (!probe.supportsRanges) {
-        return { 'max-connection-per-server': '1', split: '1' }
-      }
+      return probeConnectionOverrides(probe)
     } catch {
       /* the probe is best-effort; keep the configured defaults */
     }
@@ -310,6 +329,7 @@ export default function AddDownloadDialog({
             >
               <Link2 size={15} />
               {t('add.tabLinks')}
+              {validUrls.length > 0 && <span className="mode-count">{validUrls.length}</span>}
             </button>
             <button
               type="button"
@@ -320,8 +340,15 @@ export default function AddDownloadDialog({
             >
               <FileUp size={15} />
               {t('add.tabFile')}
+              {files.length > 0 && <span className="mode-count">{files.length}</span>}
             </button>
           </div>
+
+          {validUrls.length > 0 && files.length > 0 && (
+            <p className="mode-summary" role="status">
+              {t('add.willAddBoth', { links: validUrls.length, files: files.length })}
+            </p>
+          )}
 
           {mode === 'links' ? (
             <div className="form-block">
@@ -343,6 +370,11 @@ export default function AddDownloadDialog({
               <div className="field-foot">
                 <span className="muted">
                   {validUrls.length > 0 ? t('add.linksCount', { count: validUrls.length }) : ''}
+                  {ignoredLines > 0 && (
+                    <span className="field-warning">
+                      {t('add.ignoredCount', { count: ignoredLines })}
+                    </span>
+                  )}
                 </span>
                 <button
                   type="button"
@@ -455,6 +487,68 @@ export default function AddDownloadDialog({
                 ))}
               </select>
               <p className="muted">{t('add.connectionsHint')}</p>
+
+              <div className="advanced-auth">
+                <span className="advanced-title">{t('add.authTitle')}</span>
+                <div className="field-grid">
+                  <div className="field">
+                    <label htmlFor="download-auth-user">{t('add.username')}</label>
+                    <input
+                      id="download-auth-user"
+                      className="input"
+                      value={authUser}
+                      autoComplete="off"
+                      spellCheck={false}
+                      onChange={(event) => setAuthUser(event.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="download-auth-password">{t('add.password')}</label>
+                    <input
+                      id="download-auth-password"
+                      className="input"
+                      type="password"
+                      value={authPassword}
+                      autoComplete="new-password"
+                      onChange={(event) => setAuthPassword(event.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="download-auth-key">{t('add.privateKey')}</label>
+                  <div className="input-with-button">
+                    <input
+                      id="download-auth-key"
+                      className="input"
+                      value={privateKeyPath}
+                      readOnly
+                      dir="ltr"
+                      placeholder={t('add.privateKeyPlaceholder')}
+                    />
+                    <button
+                      type="button"
+                      className="button button-secondary button-small"
+                      onClick={() => void pickKeyFile()}
+                    >
+                      <KeyRound size={14} />
+                      {t('add.chooseKey')}
+                    </button>
+                    {privateKeyPath && (
+                      <button
+                        type="button"
+                        className="icon-button icon-button-small"
+                        onClick={() => setPrivateKeyPath('')}
+                        title={t('add.clearKey')}
+                        aria-label={t('add.clearKey')}
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="muted">{t('add.authHint')}</p>
+              </div>
             </div>
           </details>
 
