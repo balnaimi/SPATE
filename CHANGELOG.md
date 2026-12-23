@@ -16,6 +16,8 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 ### Added
 
 - Persist completed and failed download history across restarts, capped and
