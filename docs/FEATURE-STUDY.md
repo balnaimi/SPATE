@@ -7,8 +7,8 @@ to copy code, but to find out which capabilities are genuinely useful beside
 SPATE's aria2 engine and which ones should stay out of scope. All three projects
 are GPL-licensed (Mister Download Manager and Gopeed under GPL-3.0, qBittorrent
 under GPL-2.0-or-later source / GPL-3.0-or-later binaries per its `COPYING`).
-SPATE is MIT, so only documented behavior and interface ideas were used; no code
-from these projects was copied.
+SPATE is now licensed under GPL-3.0-or-later as well; only documented behavior
+and interface ideas were used, and no code from these projects was copied.
 
 ## What was inspected
 

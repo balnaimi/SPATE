@@ -286,7 +286,7 @@
       "version": "Version",
       "engine": "aria2 engine",
       "license": "License",
-      "licenseName": "MIT",
+      "licenseName": "GPL-3.0-or-later",
       "repository": "Repository",
       "website": "Website",
       "log": "Open diagnostic log",

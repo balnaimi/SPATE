@@ -286,7 +286,7 @@
       "version": "الإصدار",
       "engine": "محرك aria2",
       "license": "الترخيص",
-      "licenseName": "MIT",
+      "licenseName": "GPL-3.0-or-later",
       "repository": "المستودع",
       "website": "الموقع",
       "log": "فتح سجل التشخيص",

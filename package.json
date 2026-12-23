@@ -6,7 +6,7 @@
   "main": "./out/main/index.js",
   "desktopName": "spate.desktop",
   "author": "balnaimi <bghub@balnaimi.com>",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "homepage": "https://balnaimi.github.io/SPATE/",
   "repository": {

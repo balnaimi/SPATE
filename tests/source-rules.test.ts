@@ -79,6 +79,19 @@ describe('repository source rules', () => {
     expect([...found].filter((email) => !allowed.has(email))).toEqual([])
   })
 
+  it('uses GPL-3.0-or-later consistently in package and license files', () => {
+    const packageJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+      license?: string
+    }
+    const packageLock = JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8')) as {
+      packages?: Record<string, { license?: string }>
+    }
+    expect(packageJson.license).toBe('GPL-3.0-or-later')
+    expect(packageLock.packages?.['']?.license).toBe('GPL-3.0-or-later')
+    expect(readFileSync(join(ROOT, 'LICENSE'), 'utf8')).toMatch(/^GNU GENERAL PUBLIC LICENSE/)
+    expect(readFileSync(join(ROOT, 'NOTICE'), 'utf8')).toContain('GPL-3.0-or-later')
+  })
+
   it('keeps tests, source, and documentation in English with the project contact email', () => {
     const packageJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
       author?: string

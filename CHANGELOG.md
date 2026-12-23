@@ -16,6 +16,13 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Changed
+
+- Relicensed SPATE under the GNU General Public License, version 3 or later
+  (GPL-3.0-or-later), replacing MIT. Releases up to v1.2.0 remain available under
+  MIT. The license text and updated notices ship inside the AppImage, and the
+  complete corresponding source is available at the matching repository tag.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

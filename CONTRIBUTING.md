@@ -112,5 +112,6 @@ publishes the changelog section as the release notes.
 - Update both locales when adding interface text.
 - Never bump the version by hand for a change; leave it to the release step.
 
-By contributing, you agree that your contribution is licensed under the MIT
-License used by this project.
+By contributing, you agree that your contribution is licensed under the GNU
+General Public License, version 3 or later (GPL-3.0-or-later), the license used
+by this project.

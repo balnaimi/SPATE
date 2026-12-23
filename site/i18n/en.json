@@ -27,7 +27,7 @@
     "body": "SPATE turns aria2's raw speed into a calm, bilingual desktop experience. Queue, pause, and finish anything — from one file to a whole torrent — without the noise.",
     "download": "Download for Linux",
     "source": "View on GitHub",
-    "meta": "Free and open source · MIT License · AppImage",
+    "meta": "Free and open source · GPLv3+ · AppImage",
     "worksWith": "Works with",
     "imageAlt": "SPATE's downloads window with active transfers and a live speed chart"
   },
@@ -101,7 +101,7 @@
   "open": {
     "eyebrow": "Open source",
     "title": "Built in the open.",
-    "body": "SPATE is MIT licensed. The code, the website, and every release live on GitHub, with a changelog for every version.",
+    "body": "SPATE is GPL-3.0-or-later licensed. The code, the website, and every release live on GitHub, with a changelog for every version.",
     "repo": "Browse the repository",
     "repoBody": "Source, issues, and everything in between.",
     "issues": "Report an issue",
@@ -123,7 +123,7 @@
     "license": "License",
     "notice": "Third-party notices",
     "discussions": "Discussions",
-    "rights": "SPATE is MIT licensed. Built on aria2 (GPL-2.0)."
+    "rights": "SPATE is GPL-3.0-or-later licensed. Built on aria2 (GPL-2.0)."
   },
   "common": {
     "copy": "Copy",

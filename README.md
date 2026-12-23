@@ -6,7 +6,7 @@
   <p>
     <a href="https://github.com/balnaimi/SPATE/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/balnaimi/SPATE?style=flat-square&color=0e7c7b" /></a>
     <a href="https://github.com/balnaimi/SPATE/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/balnaimi/SPATE/actions/workflows/ci.yml/badge.svg" /></a>
-    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0e7c7b?style=flat-square" /></a>
+    <a href="LICENSE"><img alt="GPL-3.0-or-later license" src="https://img.shields.io/badge/license-GPLv3%2B-0e7c7b?style=flat-square" /></a>
     <a href="https://balnaimi.github.io/SPATE/"><img alt="Website" src="https://img.shields.io/badge/website-live-0e7c7b?style=flat-square" /></a>
   </p>
 </div>
@@ -19,13 +19,13 @@ SPATE is a desktop download manager for Linux that puts the full power of aria2 
 a clear, bilingual interface. English is the default; Arabic is one switch away, with a
 complete right-to-left layout.
 
-|               |                                                        |
-| ------------- | ------------------------------------------------------ |
-| **Engine**    | Bundled aria2                                          |
-| **Protocols** | HTTP, HTTPS, FTP, SFTP, BitTorrent, Metalink           |
-| **Platform**  | Linux x86_64, AppImage                                 |
-| **Interface** | English (default), Arabic (RTL)                        |
-| **License**   | MIT for SPATE; third-party notices in [NOTICE](NOTICE) |
+|               |                                                                     |
+| ------------- | ------------------------------------------------------------------- |
+| **Engine**    | Bundled aria2                                                       |
+| **Protocols** | HTTP, HTTPS, FTP, SFTP, BitTorrent, Metalink                        |
+| **Platform**  | Linux x86_64, AppImage                                              |
+| **Interface** | English (default), Arabic (RTL)                                     |
+| **License**   | GPL-3.0-or-later for SPATE; third-party notices in [NOTICE](NOTICE) |
 
 ## Download
 
@@ -163,6 +163,14 @@ The process, security boundaries, and test strategy are documented in
 
 ## License
 
-SPATE is licensed under the [MIT License](LICENSE). The AppImage bundles the aria2 engine
-and other third-party components under their own licenses; see [NOTICE](NOTICE) for the
-attribution and source offer.
+SPATE is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version. See
+[LICENSE](LICENSE) for the full text. The complete corresponding source for a
+release is the matching tag in [this repository](https://github.com/balnaimi/SPATE);
+GitHub also publishes source archives for every tag.
+
+Releases up to v1.2.0 were published under the MIT License; those releases remain
+available under MIT. The AppImage bundles the aria2 engine and other third-party
+components under their own licenses; see [NOTICE](NOTICE) for the attribution and
+source offer.
