@@ -16,6 +16,8 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-23
+
 ### Changed
 
 - Relicensed SPATE under the GNU General Public License, version 3 or later
