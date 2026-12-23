@@ -148,7 +148,7 @@
     "tabFile": "Torrent or metalink",
     "linksLabel": "Download links",
     "placeholder": "Paste one link per line…",
-    "linksHint": "HTTP, HTTPS, FTP, SFTP, and magnet links are supported.",
+    "linksHint": "HTTP, HTTPS, FTP, SFTP, magnet links, and .torrent links are supported. Torrent links start their contents automatically.",
     "paste": "Paste",
     "pasteEmpty": "The clipboard is empty.",
     "linksCount": "Links detected: {{count}}",

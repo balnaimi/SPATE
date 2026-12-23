@@ -41,6 +41,7 @@ The end-to-end suite launches the built application with the real Electron
 runtime and the real aria2 engine. It covers:
 
 - an HTTP download completing, a failed link retrying, and the file contents;
+- a `.torrent` link starting its contents without saving or listing the descriptor;
 - the clipboard toast action and the absence of implicit clipboard prefill;
 - completed/failed history surviving an application restart;
 - axe accessibility checks on the downloads list, settings (including the

@@ -47,8 +47,9 @@ the AppImage.
   list with search, pause, resume, retry, reorder, reveal, and clear actions. Completed and
   failed history survives restarts.
 - **aria2, fully harnessed.** Segmented transfers, retries, timeouts, seeding status,
-  torrent metadata, magnets, and metalink files. Failed links retry from their stored source
-  and options instead of asking aria2 for data it no longer has.
+  torrent metadata, magnets, metalink files, and torrent links that start their contents
+  directly without leaving a `.torrent` descriptor behind. Failed links retry from their
+  stored source and options instead of asking aria2 for data it no longer has.
 - **Smart pre-flight checks.** SPATE notices existing files, partial files, and the files
   inside a torrent before a download starts, and it reports when a resume is not possible.
 - **Authentication when you need it.** Optional per-download HTTP/FTP/SFTP credentials and an

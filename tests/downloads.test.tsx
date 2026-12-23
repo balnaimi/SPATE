@@ -567,4 +567,80 @@ describe('useDownloads', () => {
     expect(calls.some((call) => call.method === 'aria2.getUris')).toBe(false)
     expect(calls.some((call) => call.method === 'aria2.getOption')).toBe(false)
   })
+
+  it('hides followed .torrent descriptors and keeps the real torrent', async () => {
+    results['aria2.tellStopped'] = [
+      {
+        gid: 'desc',
+        status: 'complete',
+        totalLength: '161',
+        completedLength: '161',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        dir: '/downloads',
+        files: [{ path: '/downloads/payload.torrent' }],
+        followedBy: ['real']
+      },
+      {
+        gid: 'real',
+        status: 'complete',
+        totalLength: '10',
+        completedLength: '10',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        dir: '/downloads',
+        bittorrent: { info: { name: 'payload.bin' } },
+        following: 'desc',
+        files: [{ path: '/downloads/payload.bin' }]
+      }
+    ]
+    const { result } = renderHook(() => useDownloads(true))
+
+    await waitFor(() => expect(result.current.completed).toHaveLength(1))
+    expect(result.current.completed[0].gid).toBe('real')
+    expect(result.current.completed[0].name).toBe('payload.bin')
+    await waitFor(() => expect(localStorage.getItem('spate.history.v1')).toContain('"gid":"real"'))
+    expect(localStorage.getItem('spate.history.v1')).not.toContain('"gid":"desc"')
+  })
+
+  it('removes a descriptor from history once it is followed', async () => {
+    const descriptor = {
+      gid: 'desc2',
+      status: 'complete',
+      totalLength: '161',
+      completedLength: '161',
+      downloadSpeed: '0',
+      uploadSpeed: '0',
+      dir: '/downloads',
+      files: [{ path: '/downloads/payload.torrent' }]
+    }
+    results['aria2.tellStopped'] = [descriptor]
+    const { result } = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(result.current.completed).toHaveLength(1))
+    await waitFor(() => expect(localStorage.getItem('spate.history.v1')).toContain('"gid":"desc2"'))
+
+    results['aria2.tellStopped'] = [
+      { ...descriptor, followedBy: ['real2'] },
+      {
+        gid: 'real2',
+        status: 'complete',
+        totalLength: '10',
+        completedLength: '10',
+        downloadSpeed: '0',
+        uploadSpeed: '0',
+        dir: '/downloads',
+        bittorrent: { info: { name: 'payload.bin' } },
+        following: 'desc2',
+        files: [{ path: '/downloads/payload.bin' }]
+      }
+    ]
+    await act(async () => {
+      await result.current.refresh()
+    })
+    await waitFor(() => expect(result.current.completed).toHaveLength(1), { timeout: 4000 })
+    expect(result.current.completed[0].gid).toBe('real2')
+    await waitFor(() =>
+      expect(localStorage.getItem('spate.history.v1')).not.toContain('"gid":"desc2"')
+    )
+  })
 })

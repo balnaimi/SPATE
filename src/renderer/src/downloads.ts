@@ -153,6 +153,7 @@ function readHistory(): NormalizedItem[] {
       if (!item || typeof item.gid !== 'string' || typeof item.name !== 'string') continue
       if (item.status !== 'complete' && item.status !== 'error') continue
       if (item.isMetadata) continue
+      if (Array.isArray(item.followedBy) && item.followedBy.length > 0) continue
       items.push({
         gid: item.gid,
         status: item.status,
@@ -236,8 +237,16 @@ export function useDownloads(ready: boolean): DownloadsApi {
   const historyRef = useRef(history)
   historyRef.current = history
   const liveStopped = useRef(new Set<string>())
-  const completed = useMemo(() => history.filter((item) => item.status === 'complete'), [history])
-  const failed = useMemo(() => history.filter((item) => item.status === 'error'), [history])
+  /** GIDs of torrent/metalink descriptors that should never reach the UI. */
+  const discarded = useRef(new Set<string>())
+  const completed = useMemo(
+    () => history.filter((item) => item.status === 'complete' && !item.followedBy?.length),
+    [history]
+  )
+  const failed = useMemo(
+    () => history.filter((item) => item.status === 'error' && !item.followedBy?.length),
+    [history]
+  )
   const [globalStat, setGlobalStat] = useState({
     downloadSpeed: 0,
     uploadSpeed: 0,
@@ -276,17 +285,31 @@ export function useDownloads(ready: boolean): DownloadsApi {
         numWaiting: num(global.numWaiting),
         numStopped: num(global.numStopped)
       })
-      setActive(((activeResult || []) as DownloadItem[]).map(normalize))
-      setWaiting(((waitingResult || []) as DownloadItem[]).map(normalize))
+      const activeRaw = ((activeResult || []) as DownloadItem[]).map(normalize)
+      const waitingRaw = ((waitingResult || []) as DownloadItem[]).map(normalize)
       const stoppedRaw = ((stoppedResult || []) as DownloadItem[]).map(normalize)
+      for (const item of [...activeRaw, ...waitingRaw, ...stoppedRaw]) {
+        if (item.followedBy?.length) discarded.current.add(item.gid)
+      }
+      const visible = (item: NormalizedItem): boolean =>
+        !discarded.current.has(item.gid) &&
+        !item.followedBy?.length &&
+        !(item.isMetadata && item.status === 'complete')
+      setActive(activeRaw.filter(visible))
+      setWaiting(waitingRaw.filter(visible))
       liveStopped.current = new Set(stoppedRaw.map((item) => item.gid))
-      const stopped = stoppedRaw.filter(
-        (item) => !(item.isMetadata && (item.followedBy?.length || item.status === 'complete'))
-      )
+      const stopped = stoppedRaw.filter(visible)
       const finished = stopped.filter(
         (item) => (item.status === 'complete' || item.status === 'error') && !item.isMetadata
       )
-      setHistory((previous) => mergeHistory(previous, finished))
+      setHistory((previous) => {
+        let base = previous
+        if (discarded.current.size > 0) {
+          const cleaned = previous.filter((item) => !discarded.current.has(item.gid))
+          if (cleaned.length !== previous.length) base = cleaned
+        }
+        return mergeHistory(base, finished)
+      })
       setError(null)
     } catch (pollError) {
       if (mine === seq.current) setError(errorText(pollError))
@@ -315,10 +338,13 @@ export function useDownloads(ready: boolean): DownloadsApi {
       localStorage.setItem(
         HISTORY_STORAGE_KEY,
         JSON.stringify(
-          history.slice(-MAX_HISTORY).map((item) => ({
-            ...item,
-            files: historyFileLimit(item.files)
-          }))
+          history
+            .slice(-MAX_HISTORY)
+            .filter((item) => !item.followedBy?.length)
+            .map((item) => ({
+              ...item,
+              files: historyFileLimit(item.files)
+            }))
         )
       )
     } catch {

@@ -16,6 +16,13 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Fixed
+
+- Torrent and metalink links now start their contents in one step. aria2 follows
+  the descriptor in memory, so the `.torrent`/`.metalink` file is no longer
+  saved or listed as a separate completed download, and the duplicate
+  completion notification is suppressed.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

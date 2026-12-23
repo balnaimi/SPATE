@@ -70,11 +70,14 @@ reaches aria2 or the file system.
    **Retry** can re-add an item without `aria2.getUris` (which is unavailable for
    stopped results). History-only retries use the URIs stored with the record.
 6. aria2's internal `[METADATA]` transfer that precedes a magnet is hidden once
-   the real torrent exists. Human-readable names come from the torrent metadata,
-   the resolved path, or the source URL, never from a raw GID when a name is
-   available.
-7. Completion and error notifications use the same naming helper. Metadata
-   completion no longer raises a separate desktop notification.
+   the real torrent exists. Torrent and metalink links are followed in memory
+   (`--follow-torrent=mem`, `--follow-metalink=mem`); their descriptor download
+   is suppressed from the UI and local history, and its completion notification
+   is skipped.
+7. Human-readable names come from the torrent metadata, the resolved path, or
+   the source URL, never from a raw GID when a name is available. Completion and
+   error notifications use the same naming helper. Metadata and descriptor
+   completion no longer raise a separate desktop notification.
 
 ## Removing and retrying
 

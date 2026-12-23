@@ -5,7 +5,8 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import { createRequire } from 'node:module'
@@ -23,6 +24,10 @@ const raceName = `race-${token}.txt`
 const helloBody = Buffer.from(`hello ${token}\n`.repeat(128))
 const switchBody = Buffer.from(`switched ${token}\n`.repeat(64))
 const raceBody = Buffer.from('finished just after launch\n')
+const torrentPayloadName = `torrent-${token}.bin`
+const torrentDescriptorName = `torrent-${token}.torrent`
+const torrentPayload = Buffer.from(`torrent payload ${token}\n`.repeat(2048))
+let torrentFileBuffer = null
 
 let home
 let env
@@ -47,12 +52,67 @@ const SITE_MIME = {
   '.txt': 'text/plain; charset=utf-8'
 }
 
+function bencodeString(buffer) {
+  return Buffer.concat([Buffer.from(`${buffer.length}:`), buffer])
+}
+
+function makeTorrent(announce, payload, name) {
+  const pieceLength = 16384
+  const pieces = []
+  for (let offset = 0; offset < payload.length; offset += pieceLength) {
+    pieces.push(
+      createHash('sha1')
+        .update(payload.subarray(offset, offset + pieceLength))
+        .digest()
+    )
+  }
+  const info = Buffer.concat([
+    Buffer.from('d'),
+    bencodeString(Buffer.from('length')),
+    Buffer.from(`i${payload.length}e`),
+    bencodeString(Buffer.from('name')),
+    bencodeString(Buffer.from(name)),
+    bencodeString(Buffer.from('piece length')),
+    Buffer.from(`i${pieceLength}e`),
+    bencodeString(Buffer.from('pieces')),
+    bencodeString(Buffer.concat(pieces)),
+    Buffer.from('e')
+  ])
+  return Buffer.concat([
+    Buffer.from('d'),
+    bencodeString(Buffer.from('announce')),
+    bencodeString(Buffer.from(announce)),
+    bencodeString(Buffer.from('info')),
+    info,
+    Buffer.from('e')
+  ])
+}
+
 function startServer() {
   return new Promise((resolve, reject) => {
     server = http.createServer((request, response) => {
       const pathname = new URL(request.url || '/', 'http://127.0.0.1').pathname
       if (pathname.startsWith('/site/')) {
         serveSite(pathname, response)
+        return
+      }
+      if (pathname === `/${torrentDescriptorName}`) {
+        if (!torrentFileBuffer) {
+          response.writeHead(503, { 'Content-Type': 'text/plain' })
+          response.end('torrent not ready')
+          return
+        }
+        response.writeHead(200, {
+          'Content-Type': 'application/x-bittorrent',
+          'Content-Length': torrentFileBuffer.length
+        })
+        response.end(torrentFileBuffer)
+        return
+      }
+      if (pathname === '/announce') {
+        const body = Buffer.from('d8:intervali60e5:peers0:e')
+        response.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': body.length })
+        response.end(body)
         return
       }
       if (pathname === `/${raceName}`) {
@@ -254,6 +314,11 @@ before(async () => {
   delete env.ELECTRON_RUN_AS_NODE
   delete env.ELECTRON_RENDERER_URL
   await startServer()
+  torrentFileBuffer = makeTorrent(
+    `http://127.0.0.1:${port}/announce`,
+    torrentPayload,
+    torrentPayloadName
+  )
 
   const launched = await launchApp()
   app = launched.electronApp
@@ -495,6 +560,30 @@ test('keeps a download that finishes in the startup cleanup window', async () =>
         entry.files.some((file) => typeof file.path === 'string' && file.path.endsWith(raceName))
     )
   assert.equal(kept, true, 'startup cleanup must not purge a download added after launch')
+})
+
+test('starts a .torrent link as one download without saving the descriptor', async () => {
+  const torrentUrl = `http://127.0.0.1:${port}/${torrentDescriptorName}`
+  await addDownload(torrentUrl)
+  await page
+    .locator('.download-row', { hasText: torrentPayloadName })
+    .first()
+    .waitFor({ state: 'visible', timeout: 30_000 })
+  await page.waitForTimeout(2000)
+
+  assert.equal(
+    await page.locator('.download-row', { hasText: torrentDescriptorName }).count(),
+    0,
+    'the .torrent descriptor must not appear as a separate download row'
+  )
+  assert.ok(
+    !readdirSync(downloadDir).includes(torrentDescriptorName),
+    'the .torrent descriptor must not be written to the download folder'
+  )
+  assert.ok(
+    readdirSync(downloadDir).every((name) => !name.endsWith('.torrent')),
+    'no descriptor file should remain in the download folder'
+  )
 })
 
 test('asks before closing the window with unsaved Settings changes', async () => {

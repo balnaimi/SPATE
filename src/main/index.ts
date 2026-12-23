@@ -236,15 +236,19 @@ function registerAria2Handlers(): void {
     try {
       status = (await engine.request('aria2.tellStatus', [
         gid,
-        ['files', 'bittorrent']
+        ['files', 'bittorrent', 'followedBy']
       ])) as StatusLike
     } catch {
       /* ignore */
     }
     sendToRenderer('aria2:event', { method: 'aria2.onDownloadComplete', params: [gid] })
-    // The magnet metadata pseudo-download is an implementation detail. Only
-    // the real file completion should raise a desktop notification.
-    if (!isMetadataTransfer({ gid, files: status.files, bittorrent: status.bittorrent })) {
+    // A magnet metadata pseudo-download and a followed .torrent/.metalink
+    // descriptor are implementation details. Only the real content download
+    // should raise a desktop notification.
+    if (
+      !status.followedBy?.length &&
+      !isMetadataTransfer({ gid, files: status.files, bittorrent: status.bittorrent })
+    ) {
       const name = transferName({ gid, files: status.files, bittorrent: status.bittorrent })
       trayCtl.notify(tr(currentLanguage(), 'notify.downloadComplete'), name || String(gid))
     }

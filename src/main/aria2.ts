@@ -241,6 +241,11 @@ export class Aria2Manager extends EventEmitter {
       '--auto-save-interval=10',
       '--bt-save-metadata=true',
       '--bt-max-open-files=256',
+      // A torrent/metalink URL is a descriptor, not the download itself. Keep
+      // it in memory and follow it immediately instead of leaving a separate
+      // .torrent/.metalink file in the download folder.
+      '--follow-torrent=mem',
+      '--follow-metalink=mem',
       // seed-time=0 disables seeding; a positive value seeds that many minutes.
       `--seed-time=${s.seedTime > 0 ? s.seedTime : 0}`,
       '--enable-color=false',
