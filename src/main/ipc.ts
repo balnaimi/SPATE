@@ -14,6 +14,7 @@ import { probeConnections } from './probe'
 import { clearLog, log, logInfo, logPath, readLog } from './logger'
 import { tr } from './locale'
 import { fetchTorrent, parseTorrent } from './torrent'
+import { applyNetworkOptions } from './network'
 import type { SettingsStore } from './store'
 import type { Aria2Manager } from './aria2'
 import type { ClipboardMonitor } from './clipboard'
@@ -56,6 +57,7 @@ const ALLOWED_RPC = new Set([
   'aria2.remove',
   'aria2.removeDownloadResult',
   'aria2.purgeDownloadResult',
+  'aria2.changeOption',
   'aria2.changeGlobalOption',
   'aria2.changePosition',
   'aria2.saveSession',
@@ -74,6 +76,7 @@ const LOGGED_RPC = new Set([
   'aria2.removeDownloadResult',
   'aria2.purgeDownloadResult',
   'aria2.changePosition',
+  'aria2.changeOption',
   'aria2.changeGlobalOption'
 ])
 
@@ -169,7 +172,7 @@ export function registerIpc(ctx: Ctx): void {
     return pub[key as keyof Omit<Settings, 'rpcSecret'>]
   })
 
-  handle('settings:set', (_e, key: string | Partial<Settings>, value?: unknown) => {
+  handle('settings:set', async (_e, key: string | Partial<Settings>, value?: unknown) => {
     const raw =
       typeof key === 'object' && key !== null && !Array.isArray(key)
         ? (key as Record<string, unknown>)
@@ -191,6 +194,13 @@ export function registerIpc(ctx: Ctx): void {
     ) {
       void scheduler.apply().catch(() => {})
     }
+    if (
+      ['proxy', 'proxyUser', 'proxyPass', 'noProxy', 'userAgent'].some((entry) => entry in patch)
+    ) {
+      await applyNetworkOptions(aria2, settings).catch((e) => {
+        log('aria2', 'network settings were not applied: ' + (e instanceof Error ? e.message : e))
+      })
+    }
     return settings.publicSettings()
   })
 
@@ -198,10 +208,13 @@ export function registerIpc(ctx: Ctx): void {
     if (typeof dirty === 'boolean') setSettingsDirty(dirty)
   })
 
-  handle('settings:reset', () => {
+  handle('settings:reset', async () => {
     const result = settings.reset()
     if (clipboard) clipboard.setEnabled(!!result.clipboardWatch)
     void scheduler.apply().catch(() => {})
+    await applyNetworkOptions(aria2, settings).catch((e) => {
+      log('aria2', 'network settings were not applied: ' + (e instanceof Error ? e.message : e))
+    })
     refreshTrayMenu()
     return settings.publicSettings()
   })

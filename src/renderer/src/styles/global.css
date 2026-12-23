@@ -2245,6 +2245,128 @@ input[type='search']::-webkit-search-cancel-button {
   max-inline-size: 920px;
 }
 
+.torrent-files-head {
+  flex-shrink: 0;
+  padding: 22px 24px 14px;
+}
+
+.torrent-files-head h2 {
+  font-size: 19px;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.torrent-files-head p {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.torrent-files-toolbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 24px 8px;
+}
+
+.torrent-files-search {
+  flex: 1 1 240px;
+  margin: 0;
+}
+
+.torrent-files-bulk {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.torrent-files-count {
+  flex-shrink: 0;
+  padding: 0 24px 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.torrent-files-list {
+  flex: 1 1 auto;
+  min-block-size: 120px;
+  max-block-size: min(46vh, 520px);
+  margin: 0 24px;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.torrent-file-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.torrent-file-row:hover {
+  background: var(--surface);
+}
+
+.torrent-file-row input {
+  inline-size: 16px;
+  block-size: 16px;
+  accent-color: var(--primary);
+}
+
+.torrent-file-name {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.torrent-file-size {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.torrent-files-placeholder {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 120px;
+  padding: 24px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.torrent-files-error {
+  color: var(--danger);
+}
+
+.torrent-files-hint {
+  flex-shrink: 0;
+  padding: 12px 24px 0;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.torrent-files-modal .form-error {
+  flex-shrink: 0;
+  margin: 10px 24px 0;
+}
+
 .modal-head {
   display: flex;
   align-items: flex-start;

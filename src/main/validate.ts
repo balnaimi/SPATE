@@ -6,6 +6,7 @@
  */
 import path from 'node:path'
 import net from 'node:net'
+import { parseProxyUrl } from '../shared/network'
 import type { Category, SchedulerRule, Settings } from '../shared/types'
 
 /* ------------------------------------------------------------------ paths */
@@ -73,13 +74,19 @@ export const ALLOWED_DOWNLOAD_OPTIONS = new Set([
   'retry-wait',
   'timeout',
   'connect-timeout',
+  'max-download-limit',
+  'max-upload-limit',
   'seed-time',
+  'seed-ratio',
   'http-user',
   'http-passwd',
   'ftp-user',
   'ftp-passwd',
   'private-key'
 ])
+
+/** Options the renderer may change on an existing download. */
+export const ALLOWED_CHANGE_OPTIONS = new Set(['select-file'])
 
 /** Global options the renderer may change on a running engine. */
 export const ALLOWED_GLOBAL_OPTIONS = new Set([
@@ -130,7 +137,7 @@ export function sanitizeRpcParams(method: string, params: unknown[]): unknown[] 
   }
   if (method === 'aria2.changeOption') {
     const [gid, options] = params
-    const opts = filterAllowedOptions(options, ALLOWED_DOWNLOAD_OPTIONS)
+    const opts = filterAllowedOptions(options, ALLOWED_CHANGE_OPTIONS)
     if (!opts) throw new Error('unsupported download option')
     return [gid, opts]
   }
@@ -188,6 +195,7 @@ const NUMERIC_BOUNDS: Partial<Record<keyof Settings, [number, number]>> = {
   speedLimitDownload: [0, 10_000_000],
   speedLimitUpload: [0, 10_000_000],
   seedTime: [0, 100_000],
+  seedRatio: [0, 100],
   rpcPort: [0, 65_535],
   settingsVersion: [1, 999]
 }
@@ -207,10 +215,18 @@ export const WRITABLE_SETTINGS_KEYS = new Set<keyof Settings>([
   'speedLimitDownload',
   'speedLimitUpload',
   'seedTime',
+  'seedRatio',
   'notifications',
   'minimizeToTray',
   'startMinimized',
   'clipboardWatch',
+  'watchFolder',
+  'watchFolderCategory',
+  'proxy',
+  'proxyUser',
+  'proxyPass',
+  'noProxy',
+  'userAgent',
   'categories',
   'scheduler'
 ])
@@ -333,6 +349,12 @@ export function coerceSettings(base: Settings, raw: unknown): CoerceResult {
     if (typeof expected === 'number') {
       const n = Number(value)
       if (Number.isFinite(n)) {
+        if (key === 'seedRatio') {
+          const ratio = Math.min(100, Math.max(0, Math.round(n * 100) / 100))
+          if (ratio !== n) repaired = true
+          out.seedRatio = ratio as never
+          continue
+        }
         const clamped = clampNumber(key, n)
         if (clamped !== n) repaired = true
         out[key] = clamped as never
@@ -349,6 +371,64 @@ export function coerceSettings(base: Settings, raw: unknown): CoerceResult {
         repaired = true
         continue
       }
+      if (key === 'watchFolder') {
+        const folder = value.trim()
+        if (
+          folder.length > 4096 ||
+          (folder && (!path.isAbsolute(folder) || folder.includes('\0')))
+        ) {
+          repaired = true
+          continue
+        }
+        out.watchFolder = folder
+        continue
+      }
+      if (key === 'watchFolderCategory') {
+        if (value.length > 128 || value.includes('\0')) {
+          repaired = true
+          continue
+        }
+        out.watchFolderCategory = value
+        continue
+      }
+      if (key === 'proxy') {
+        const proxy = parseProxyUrl(value)
+        if (!proxy.ok) {
+          out.proxy = ''
+          repaired = true
+          continue
+        }
+        out.proxy = proxy.value
+        if (proxy.value !== value) repaired = true
+        continue
+      }
+      if (key === 'proxyUser' || key === 'proxyPass') {
+        const limit = key === 'proxyUser' ? 256 : 1024
+        if (value.length > limit || /[\0\r\n]/.test(value)) {
+          repaired = true
+          continue
+        }
+        out[key] = value as never
+        continue
+      }
+      if (key === 'noProxy') {
+        const valueText = value.trim()
+        if (valueText.length > 4096 || /[\0\r\n]/.test(valueText)) {
+          repaired = true
+          continue
+        }
+        out.noProxy = valueText
+        continue
+      }
+      if (key === 'userAgent') {
+        const agent = value.trim()
+        if (agent.length > 1024 || /[\0\r\n]/.test(agent)) {
+          repaired = true
+          continue
+        }
+        out.userAgent = agent
+        continue
+      }
       if (key === 'minSplitSize' && !MIN_SPLIT_SIZES.has(value)) {
         repaired = true
         continue
@@ -359,6 +439,13 @@ export function coerceSettings(base: Settings, raw: unknown): CoerceResult {
       }
       out[key] = value as never
     }
+  }
+  if (
+    out.watchFolderCategory &&
+    !out.categories.some((category) => category.id === out.watchFolderCategory)
+  ) {
+    out.watchFolderCategory = ''
+    repaired = true
   }
   return { settings: out, repaired }
 }

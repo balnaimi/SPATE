@@ -60,6 +60,16 @@ describe('logger', () => {
   it('redacts userinfo and secrets without touching ordinary text', () => {
     expect(redactSecrets('download from ftp://u:p@host/a')).toBe('download from ftp://***@host/a')
     expect(redactSecrets('mail bghub@balnaimi.com')).toBe('mail bghub@balnaimi.com')
+    expect(
+      redactSecrets(
+        '--all-proxy=http://user:pass@proxy:8080 --all-proxy-user=alice --all-proxy-passwd=secret'
+      )
+    ).toBe(
+      '--all-proxy=http://***@proxy:8080 --all-proxy-user=[redacted] --all-proxy-passwd=[redacted]'
+    )
+    expect(redactSecrets('{"all-proxy-user":"alice","all-proxy-passwd":"secret"}')).toBe(
+      '{"all-proxy-user":"[redacted]","all-proxy-passwd":"[redacted]"}'
+    )
   })
 
   it('never throws, even for odd input', () => {

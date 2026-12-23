@@ -49,6 +49,8 @@ function installDownloads(): void {
     addUrls: vi.fn(),
     addTorrentFile: vi.fn(),
     addMetalinkFile: vi.fn(),
+    getFiles: vi.fn(async () => []),
+    selectFiles: vi.fn(async () => ({ ok: true })),
     active: [],
     waiting: [],
     completed: [],
@@ -118,5 +120,39 @@ describe('DownloadRow removal', () => {
 
     await waitFor(() => expect(downloads.remove).toHaveBeenCalledWith('row-1'))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('DownloadRow torrent files', () => {
+  const torrentItem: NormalizedItem = {
+    ...baseItem,
+    gid: 'row-torrent',
+    name: 'pack',
+    isTorrent: true,
+    files: [
+      { path: '/downloads/pack/a.bin', length: '10', selected: 'true' },
+      { path: '/downloads/pack/b.bin', length: '20', selected: 'true' }
+    ]
+  }
+
+  it('loads the file list and applies a new selection', async () => {
+    downloads.getFiles = vi.fn(async () => [
+      { index: '1', path: '/downloads/pack/a.bin', length: '10', selected: 'true' },
+      { index: '2', path: '/downloads/pack/b.bin', length: '20', selected: 'true' }
+    ])
+    downloads.selectFiles = vi.fn(async () => ({ ok: true })) as DownloadsApi['selectFiles']
+    renderRow(torrentItem)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select files' }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    await waitFor(() => expect(downloads.getFiles).toHaveBeenCalledWith('row-torrent'))
+
+    const second = screen.getByRole('checkbox', { name: 'pack/b.bin' })
+    expect((second as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(second)
+    fireEvent.click(screen.getByRole('button', { name: 'Apply selection' }))
+
+    await waitFor(() => expect(downloads.selectFiles).toHaveBeenCalledWith('row-torrent', [1]))
+    expect(notify).toHaveBeenCalledWith('Torrent file selection updated.', 'success')
   })
 })

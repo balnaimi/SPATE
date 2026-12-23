@@ -32,10 +32,18 @@ export interface Settings {
   speedLimitDownload: number
   speedLimitUpload: number
   seedTime: number
+  seedRatio: number
   notifications: boolean
   minimizeToTray: boolean
   startMinimized: boolean
   clipboardWatch: boolean
+  watchFolder: string
+  watchFolderCategory: string
+  proxy: string
+  proxyUser: string
+  proxyPass: string
+  noProxy: string
+  userAgent: string
   categories: Category[]
   scheduler: SchedulerRule[]
   rpcPort: number
@@ -67,10 +75,11 @@ export interface BtInfo {
 }
 
 export interface FileInfo {
+  index?: string | number
   path?: string
   length?: string
   completedLength?: string
-  selected?: string
+  selected?: string | boolean
   uris?: Array<{ uri?: string; status?: string }>
 }
 

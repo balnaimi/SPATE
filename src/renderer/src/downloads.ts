@@ -218,6 +218,8 @@ export interface DownloadsApi {
   addUrls: (urls: string[], options?: Record<string, unknown>) => Promise<unknown>
   addTorrentFile: (filePath: string, options?: Record<string, unknown>) => Promise<unknown>
   addMetalinkFile: (filePath: string, options?: Record<string, unknown>) => Promise<unknown>
+  getFiles: (gid: string) => Promise<FileInfo[]>
+  selectFiles: (gid: string, indices: number[]) => Promise<ActionResult>
   pause: (gid: string) => Promise<ActionResult>
   resume: (gid: string) => Promise<ActionResult>
   pauseAll: () => Promise<ActionResult>
@@ -386,6 +388,11 @@ export function useDownloads(ready: boolean): DownloadsApi {
     [refreshNow]
   )
 
+  const getFiles = useCallback(async (gid: string): Promise<FileInfo[]> => {
+    const result = await window.api.rpc.call('aria2.getFiles', [gid])
+    return Array.isArray(result) ? (result as FileInfo[]) : []
+  }, [])
+
   /** Wrap an RPC action so failures surface instead of vanishing. */
   const act = useCallback(
     async (fn: () => Promise<unknown>): Promise<ActionResult> => {
@@ -410,6 +417,18 @@ export function useDownloads(ready: boolean): DownloadsApi {
   )
   const pauseAll = useCallback(() => act(() => window.api.rpc.call('aria2.pauseAll', [])), [act])
   const resumeAll = useCallback(() => act(() => window.api.rpc.call('aria2.unpauseAll', [])), [act])
+  const selectFiles = useCallback(
+    (gid: string, indices: number[]): Promise<ActionResult> => {
+      const selected = Array.from(
+        new Set(indices.filter((index) => Number.isInteger(index) && index > 0))
+      ).sort((a, b) => a - b)
+      if (!selected.length) return Promise.resolve({ ok: false, error: 'no-files' })
+      return act(() =>
+        window.api.rpc.call('aria2.changeOption', [gid, { 'select-file': selected.join(',') }])
+      )
+    },
+    [act]
+  )
   const move = useCallback(
     (gid: string, direction: -1 | 1) =>
       act(() => window.api.rpc.call('aria2.changePosition', [gid, direction, 'POS_CUR'])),
@@ -578,6 +597,8 @@ export function useDownloads(ready: boolean): DownloadsApi {
     addUrls,
     addTorrentFile,
     addMetalinkFile,
+    getFiles,
+    selectFiles,
     pause,
     resume,
     pauseAll,

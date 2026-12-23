@@ -16,6 +16,32 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Added
+
+- Torrent files dialog: inspect and select which files a torrent downloads,
+  including live changes on a running torrent, with search and select-all/none.
+- Torrent watch folder: automatically add `.torrent`, `.metalink`, and `.meta4`
+  files from a chosen folder, optionally saving them under a category. Source
+  files are never moved or deleted.
+- Network settings: HTTP(S) proxy with optional username/password, a no-proxy
+  list, and a custom User-Agent. Changes apply live to new connections, and
+  proxy credentials are redacted from diagnostic logs.
+- Optional per-download download and upload speed limits in the Add dialog.
+- Seed ratio limit beside the existing seed-time control.
+- Feature study comparing SPATE with Mister Download Manager, Gopeed, and
+  qBittorrent in `docs/FEATURE-STUDY.md`.
+- End-to-end coverage for selective torrent files, watch-folder adding, a real
+  HTTP proxy, a custom User-Agent, and the new accessibility screens.
+
+### Changed
+
+- The Add dialog's advanced section now includes per-download speed limits.
+- Settings gains a Network tab, and the General tab gains a Torrent watch folder
+  with an optional category destination.
+- Engine startup and live updates now share the same proxy and User-Agent
+  logic; the aria2 option value for `select-file` is narrowly allowlisted for
+  existing downloads.
+
 ## [1.1.1] - 2026-12-23
 
 ### Fixed

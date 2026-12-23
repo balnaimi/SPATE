@@ -18,6 +18,7 @@ Main process (trusted)
   ├─ Aria2Manager          spawns aria2c, loopback RPC, WebSocket notifications
   ├─ ClipboardMonitor      debounced clipboard polling
   ├─ SpeedScheduler        timed limits and global option changes
+  ├─ WatchFolder           polls a folder for new torrent/metalink files
   ├─ TrayController        tray icon and notifications
   └─ IPC handlers          validation, file/folder allowlists, dialogs
         │  loopback JSON-RPC + WebSocket
@@ -51,7 +52,17 @@ reaches aria2 or the file system.
   nothing.
 - **Diagnostics** (`logger.ts`): append-only log with rotation and URL/password
   redaction. Credentials supplied per download are also redacted from aria2's
-  captured console output.
+  captured console output, and proxy usernames/passwords are redacted too.
+- **Network** (`network.ts`): proxy and User-Agent values become engine startup
+  arguments and live `aria2.changeGlobalOption` updates. Proxy credentials stay
+  in separate settings fields and never appear inside the proxy URL.
+- **Watch folder** (`watchFolder.ts`): a five-second scan adds
+  `.torrent`/`.metalink`/`.meta4` files only after their size and modification
+  time are unchanged on two scans. A small state file remembers handled files;
+  sources are never moved or deleted.
+- **Torrent files** (`TorrentFilesDialog.tsx`): reads the live file list with
+  `aria2.getFiles` and changes the selection with the narrowly allowlisted
+  `aria2.changeOption` (`select-file` only).
 - **Updates** (`updates.ts`): network failures propagate to the renderer. A
   failed check is shown as a failure instead of "you are up to date".
 

@@ -139,7 +139,8 @@
     "deletedReadd": "Existing file deleted. Add the link again to download it.",
     "detailsCopied": "Download details copied.",
     "moveUp": "Move up",
-    "moveDown": "Move down"
+    "moveDown": "Move down",
+    "selectFiles": "Select files"
   },
   "add": {
     "title": "New download",
@@ -188,7 +189,11 @@
     "privateKeyPlaceholder": "Choose a key file…",
     "chooseKey": "Choose key",
     "clearKey": "Remove private key",
-    "authHint": "Used for HTTP, FTP, and SFTP links added here. Passwords are redacted from the diagnostic log and are not stored in SPATE history."
+    "authHint": "Used for HTTP, FTP, and SFTP links added here. Passwords are redacted from the diagnostic log and are not stored in SPATE history.",
+    "downloadLimit": "Download limit (KB/s)",
+    "uploadLimit": "Upload limit (KB/s)",
+    "limitPlaceholder": "Global",
+    "limitHint": "Optional per-download limits. Leave empty to use the global speed limit."
   },
   "settings": {
     "save": "Save changes",
@@ -204,7 +209,8 @@
       "performance": "Performance",
       "speed": "Speed",
       "schedule": "Schedule",
-      "about": "About"
+      "about": "About",
+      "network": "Network"
     },
     "general": {
       "title": "Where downloads live",
@@ -223,7 +229,15 @@
       "categoriesTitle": "Category folders",
       "categoriesHint": "These folders sit inside your download folder and are offered when you add a download.",
       "trayUnavailable": "No system tray is available on this desktop. The window will stay visible when closed, and SPATE cannot start hidden.",
-      "categoryInvalid": "Category folders must be a single folder name, with no slashes."
+      "categoryInvalid": "Category folders must be a single folder name, with no slashes.",
+      "watchTitle": "Torrent watch folder",
+      "watchHint": "New .torrent, .metalink, and .meta4 files placed in this folder are added automatically. SPATE never moves or deletes them.",
+      "watchFolder": "Watch folder",
+      "watchNone": "Not watching a folder",
+      "watchStop": "Stop watching",
+      "watchCategory": "Save watched torrents in",
+      "watchCategoryDefault": "Download folder",
+      "watchCategoryHint": "Only applies to files added from the watch folder. The torrent's own files are saved here."
     },
     "performance": {
       "title": "Connections",
@@ -248,7 +262,10 @@
       "upload": "Upload limit",
       "seed": "Seed time for torrents (minutes)",
       "seedHint": "0 disables seeding after a torrent finishes.",
-      "seedUnit": "minutes"
+      "seedUnit": "minutes",
+      "ratio": "Seed ratio limit",
+      "ratioUnit": "×",
+      "ratioHint": "0 means no ratio limit. Seeding also requires a seed time above 0."
     },
     "schedule": {
       "title": "Speed schedule",
@@ -283,7 +300,28 @@
     },
     "discardTitle": "Discard unsaved changes?",
     "discardBody": "Your edits on this page will be lost.",
-    "discard": "Discard"
+    "discard": "Discard",
+    "network": {
+      "proxyTitle": "Proxy",
+      "proxyHint": "Route HTTP, HTTPS, FTP, and SFTP downloads, plus HTTP tracker requests, through an HTTP proxy. BitTorrent peer connections are not proxied by aria2.",
+      "proxy": "Proxy URL",
+      "proxyPlaceholder": "http://127.0.0.1:8080",
+      "proxyUser": "Proxy username",
+      "proxyPass": "Proxy password",
+      "noProxy": "No proxy for",
+      "noProxyPlaceholder": "localhost, 127.0.0.1, *.example.com",
+      "noProxyHint": "Comma-separated hosts, domains, or network addresses that connect directly.",
+      "identityTitle": "User-Agent",
+      "identityHint": "The browser identity aria2 sends with HTTP(S) requests.",
+      "userAgent": "User-Agent",
+      "userAgentPlaceholder": "aria2/1.37.0",
+      "userAgentHint": "Leave empty for aria2's default.",
+      "applies": "Changes apply to new connections. Existing downloads keep the proxy they started with.",
+      "proxyInvalid": "Enter an HTTP or HTTPS proxy, for example http://127.0.0.1:8080.",
+      "proxyCredentials": "Put proxy credentials in the username and password fields, not in the URL.",
+      "userAgentInvalid": "The User-Agent must be one line under 1024 characters.",
+      "noProxyInvalid": "No-proxy entries must be one line under 4096 characters."
+    }
   },
   "update": {
     "available": "SPATE {{version}} is available",
@@ -310,6 +348,19 @@
     "reveal": "Show file",
     "clearConfirmTitle": "Clear the diagnostic log?",
     "clearConfirmBody": "The current log file is removed. A previous copy, if any, is left alone."
+  },
+  "torrentFiles": {
+    "title": "Torrent files",
+    "search": "Find a file",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "selectedCount": "{{selected}} of {{total}} files selected",
+    "sizeCount": "{{selected}} of {{total}}",
+    "noMatches": "No files match this search.",
+    "empty": "This torrent has no files to show.",
+    "hint": "Changing the selection may restart the transfer; downloaded pieces are kept. At least one file must stay selected.",
+    "apply": "Apply selection",
+    "applied": "Torrent file selection updated."
   },
   "toast": {
     "urlCaptured": "A link was found on your clipboard.",

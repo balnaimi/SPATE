@@ -6,6 +6,7 @@ import { registerIpc } from './ipc'
 import { TrayController } from './tray'
 import { ClipboardMonitor } from './clipboard'
 import { SpeedScheduler } from './scheduler'
+import { WatchFolder } from './watchFolder'
 import { tr } from './locale'
 import { checkForUpdates } from './updates'
 import { setDataDir } from './paths'
@@ -26,6 +27,7 @@ let aria2: Aria2Manager | null = null
 let tray: TrayController | null = null
 let clipboard: ClipboardMonitor | null = null
 let scheduler: SpeedScheduler | null = null
+let watchFolder: WatchFolder | null = null
 let quitting = false
 let quitStarted = false
 let restartAttempts = 0
@@ -470,6 +472,7 @@ if (!gotLock) {
       })
       clipboard = new ClipboardMonitor(settings)
       scheduler = new SpeedScheduler(settings, aria2)
+      watchFolder = new WatchFolder(settings, aria2)
 
       tray = new TrayController({
         settings,
@@ -501,6 +504,7 @@ if (!gotLock) {
 
       clipboard.on('url', (url: string) => sendToRenderer('clipboard:url', url))
       clipboard.start()
+      watchFolder.start()
 
       registerAria2Handlers()
       void startAria2()
@@ -568,6 +572,11 @@ if (!gotLock) {
       }
       try {
         scheduler?.stop()
+      } catch {
+        /* ignore */
+      }
+      try {
+        watchFolder?.stop()
       } catch {
         /* ignore */
       }

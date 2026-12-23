@@ -67,6 +67,8 @@ interface NumberFieldProps {
   value: number
   min?: number
   max?: number
+  step?: number
+  inputMode?: 'numeric' | 'decimal'
   suffix?: string
   onChange: (value: number) => void
 }
@@ -78,6 +80,8 @@ export function NumberField({
   value,
   min,
   max,
+  step,
+  inputMode = 'numeric',
   suffix,
   onChange
 }: NumberFieldProps) {
@@ -92,7 +96,8 @@ export function NumberField({
           id={id}
           className="input"
           type="number"
-          inputMode="numeric"
+          inputMode={inputMode}
+          step={step}
           min={min}
           max={max}
           value={Number.isFinite(value) ? value : 0}

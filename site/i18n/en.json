@@ -44,7 +44,7 @@
     "items": {
       "engine": {
         "title": "aria2 at full strength",
-        "body": "HTTP, HTTPS, FTP, SFTP, BitTorrent, and Metalink, with segmented transfers, retries, and torrents that carry their metadata."
+        "body": "HTTP, HTTPS, FTP, SFTP, BitTorrent, and Metalink, with segmented transfers, retries, selective torrent files, watched folders, and metadata that stays attached."
       },
       "queue": {
         "title": "A queue you can read",
@@ -52,7 +52,7 @@
       },
       "schedule": {
         "title": "Speed on a schedule",
-        "body": "Set download and upload limits, or let time-of-day rules change bandwidth automatically."
+        "body": "Set global or per-download limits, a seed ratio, or let time-of-day rules change bandwidth automatically."
       },
       "language": {
         "title": "English first. Arabic one switch away.",
@@ -64,7 +64,7 @@
       },
       "private": {
         "title": "Private by default",
-        "body": "No accounts and no telemetry. The engine listens on loopback only, behind a strict CSP and validated IPC."
+        "body": "No accounts and no telemetry. Proxy credentials and per-download auth are redacted, and the engine listens on loopback only behind a strict CSP and validated IPC."
       }
     }
   },

@@ -10,6 +10,7 @@ import {
   Film,
   FolderOpen,
   Image,
+  ListChecks,
   Magnet,
   Music2,
   Package2,
@@ -22,6 +23,7 @@ import {
 import type { NormalizedItem, DownloadsApi, ActionResult } from '../downloads'
 import type { ToastKind } from './Toast'
 import ConfirmDialog from './ConfirmDialog'
+import TorrentFilesDialog from './TorrentFilesDialog'
 import { aria2ErrorKey } from '../errors'
 import { fileKind, formatBytes, formatEta, formatSpeed, percent, type FileKind } from '../lib'
 
@@ -89,6 +91,7 @@ export default function DownloadRow({
   const { t } = useTranslation()
   const [fixing, setFixing] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [showFiles, setShowFiles] = useState(false)
   const status = item.status
   const isActive = status === 'active'
   const canPause = status === 'active' || status === 'waiting'
@@ -99,6 +102,7 @@ export default function DownloadRow({
   const canMoveUp = canReorder && queueIndex > 0
   const canMoveDown = canReorder && queueIndex < downloads.waiting.length - 1
   const isTorrent = item.isTorrent || item.isMagnet
+  const canSelectFiles = isTorrent && !item.isMetadata && item.files.length > 0
   const kind = isTorrent ? 'file' : fileKind(item.name)
   const Icon = isTorrent ? Magnet : FILE_ICONS[kind]
   const total = item.totalLength
@@ -327,6 +331,18 @@ export default function DownloadRow({
       </div>
 
       <div className="download-actions">
+        {canSelectFiles && (
+          <button
+            type="button"
+            className="icon-button"
+            disabled={disabled}
+            onClick={() => setShowFiles(true)}
+            title={t('actions.selectFiles')}
+            aria-label={t('actions.selectFiles')}
+          >
+            <ListChecks size={16} />
+          </button>
+        )}
         {canReorder && (
           <>
             <button
@@ -419,6 +435,15 @@ export default function DownloadRow({
           onCancel={() => setConfirmRemove(false)}
           onSecondary={() => void removeDownload(true)}
           onConfirm={() => void removeDownload(false)}
+        />
+      )}
+      {showFiles && (
+        <TorrentFilesDialog
+          item={item}
+          downloads={downloads}
+          disabled={disabled}
+          notify={notify}
+          onClose={() => setShowFiles(false)}
         />
       )}
     </article>

@@ -7,6 +7,7 @@ import path from 'node:path'
 import WebSocket from 'ws'
 import type { SettingsStore } from './store'
 import { log, redactSecrets } from './logger'
+import { networkEngineArgs } from './network'
 
 /**
  * Pull the download id out of an aria2 notification.
@@ -49,7 +50,7 @@ const delay = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 
 /** Never let the RPC secret reach the log. */
 function redactArgs(args: string[]): string[] {
-  return args.map((a) => (/^--rpc-secret=/.test(a) ? '--rpc-secret=***' : a))
+  return args.map((a) => (/^--rpc-secret=/.test(a) ? '--rpc-secret=***' : redactSecrets(a)))
 }
 
 /**
@@ -248,6 +249,7 @@ export class Aria2Manager extends EventEmitter {
       '--follow-metalink=mem',
       // seed-time=0 disables seeding; a positive value seeds that many minutes.
       `--seed-time=${s.seedTime > 0 ? s.seedTime : 0}`,
+      `--seed-ratio=${Number.isFinite(s.seedRatio) ? s.seedRatio : 1}`,
       '--enable-color=false',
       '--console-log-level=notice',
       '--log-level=warn',
@@ -256,6 +258,7 @@ export class Aria2Manager extends EventEmitter {
       '--auto-file-renaming=true',
       '--summary-interval=0'
     ]
+    args.push(...networkEngineArgs(s))
     return args
   }
 

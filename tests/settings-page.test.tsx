@@ -23,10 +23,18 @@ const baseSettings: Settings = {
   speedLimitDownload: 0,
   speedLimitUpload: 0,
   seedTime: 0,
+  seedRatio: 1,
   notifications: true,
   minimizeToTray: true,
   startMinimized: true,
   clipboardWatch: true,
+  watchFolder: '',
+  watchFolderCategory: '',
+  proxy: '',
+  proxyUser: '',
+  proxyPass: '',
+  noProxy: '',
+  userAgent: '',
   categories: [
     { id: 'video', dir: 'Video', extensions: ['mp4'] },
     { id: 'audio', dir: 'Audio', extensions: ['mp3'] }
@@ -108,6 +116,53 @@ describe('SettingsPage categories and tray fallback', () => {
       )
     )
     expect(settingsSet).not.toHaveBeenCalled()
+  })
+
+  it('saves proxy and User-Agent values from the Network tab', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Network' }))
+    fireEvent.change(screen.getByLabelText('Proxy URL'), {
+      target: { value: 'http://127.0.0.1:8080' }
+    })
+    fireEvent.change(screen.getByLabelText('Proxy username'), { target: { value: 'alice' } })
+    fireEvent.change(screen.getByLabelText('Proxy password'), { target: { value: 'secret' } })
+    fireEvent.change(screen.getByLabelText('User-Agent'), { target: { value: 'SPATE test' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(settingsSet).toHaveBeenCalled())
+    const saved = settingsSet.mock.calls[0][0] as Partial<Settings>
+    expect(saved.proxy).toBe('http://127.0.0.1:8080')
+    expect(saved.proxyUser).toBe('alice')
+    expect(saved.proxyPass).toBe('secret')
+    expect(saved.userAgent).toBe('SPATE test')
+  })
+
+  it('refuses credentials inside the proxy URL', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Network' }))
+    fireEvent.change(screen.getByLabelText('Proxy URL'), {
+      target: { value: 'http://alice:secret@127.0.0.1:8080' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() =>
+      expect(notify).toHaveBeenCalledWith(
+        'Put proxy credentials in the username and password fields, not in the URL.',
+        'error'
+      )
+    )
+    expect(settingsSet).not.toHaveBeenCalled()
+  })
+
+  it('saves a fractional seed ratio from the Speed tab', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Speed' }))
+    fireEvent.change(screen.getByLabelText('Seed ratio limit'), { target: { value: '1.5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => expect(settingsSet).toHaveBeenCalled())
+    const saved = settingsSet.mock.calls[0][0] as Partial<Settings>
+    expect(saved.seedRatio).toBe(1.5)
   })
 
   it('disables tray-only settings when no tray is available', () => {

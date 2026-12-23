@@ -6,7 +6,15 @@ import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import { createRequire } from 'node:module'
@@ -27,7 +35,24 @@ const raceBody = Buffer.from('finished just after launch\n')
 const torrentPayloadName = `torrent-${token}.bin`
 const torrentDescriptorName = `torrent-${token}.torrent`
 const torrentPayload = Buffer.from(`torrent payload ${token}\n`.repeat(2048))
+const multiName = `multi-${token}`
+const multiDescriptorName = `multi-${token}.torrent`
+const multiFileNameA = `a-${token}.bin`
+const multiFileNameB = `b-${token}.bin`
+const multiFileA = Buffer.from(`multi file a ${token}\n`.repeat(1024))
+const multiFileB = Buffer.from(`multi file b ${token}\n`.repeat(2048))
+const watchName = `watch-${token}.bin`
+const watchDescriptorFile = `watch-${token}.torrent`
+const watchPayload = Buffer.from(`watch folder payload ${token}\n`.repeat(1024))
+const agentName = `agent-${token}.txt`
+const agentBody = Buffer.from(`agent ${token}\n`.repeat(20))
+const proxiedName = `proxied-${token}.txt`
+const proxiedBody = Buffer.from(`proxied ${token}\n`.repeat(32))
+const agentUserAgents = []
 let torrentFileBuffer = null
+let multiTorrentFileBuffer = null
+let watchTorrentFileBuffer = null
+let watchDir = ''
 
 let home
 let env
@@ -88,6 +113,53 @@ function makeTorrent(announce, payload, name) {
   ])
 }
 
+function makeMultiTorrent(announce, name, files) {
+  const pieceLength = 16384
+  const all = Buffer.concat(files.map((file) => file.data))
+  const pieces = []
+  for (let offset = 0; offset < all.length; offset += pieceLength) {
+    pieces.push(
+      createHash('sha1')
+        .update(all.subarray(offset, offset + pieceLength))
+        .digest()
+    )
+  }
+  const entries = files.map((file) =>
+    Buffer.concat([
+      Buffer.from('d'),
+      bencodeString(Buffer.from('length')),
+      Buffer.from(`i${file.data.length}e`),
+      bencodeString(Buffer.from('path')),
+      Buffer.from('l'),
+      bencodeString(Buffer.from(file.name)),
+      Buffer.from('e'),
+      Buffer.from('e')
+    ])
+  )
+  const info = Buffer.concat([
+    Buffer.from('d'),
+    bencodeString(Buffer.from('files')),
+    Buffer.from('l'),
+    ...entries,
+    Buffer.from('e'),
+    bencodeString(Buffer.from('name')),
+    bencodeString(Buffer.from(name)),
+    bencodeString(Buffer.from('piece length')),
+    Buffer.from(`i${pieceLength}e`),
+    bencodeString(Buffer.from('pieces')),
+    bencodeString(Buffer.concat(pieces)),
+    Buffer.from('e')
+  ])
+  return Buffer.concat([
+    Buffer.from('d'),
+    bencodeString(Buffer.from('announce')),
+    bencodeString(Buffer.from(announce)),
+    bencodeString(Buffer.from('info')),
+    info,
+    Buffer.from('e')
+  ])
+}
+
 function startServer() {
   return new Promise((resolve, reject) => {
     server = http.createServer((request, response) => {
@@ -107,6 +179,28 @@ function startServer() {
           'Content-Length': torrentFileBuffer.length
         })
         response.end(torrentFileBuffer)
+        return
+      }
+      if (pathname === `/${multiDescriptorName}`) {
+        if (!multiTorrentFileBuffer) {
+          response.writeHead(503, { 'Content-Type': 'text/plain' })
+          response.end('torrent not ready')
+          return
+        }
+        response.writeHead(200, {
+          'Content-Type': 'application/x-bittorrent',
+          'Content-Length': multiTorrentFileBuffer.length
+        })
+        response.end(multiTorrentFileBuffer)
+        return
+      }
+      if (pathname === `/${agentName}`) {
+        agentUserAgents.push(request.headers['user-agent'] || '')
+        sendFile(request, response, agentBody)
+        return
+      }
+      if (pathname === `/${proxiedName}`) {
+        sendFile(request, response, proxiedBody)
         return
       }
       if (pathname === '/announce') {
@@ -319,6 +413,13 @@ before(async () => {
     torrentPayload,
     torrentPayloadName
   )
+  multiTorrentFileBuffer = makeMultiTorrent(`http://127.0.0.1:${port}/announce`, multiName, [
+    { name: multiFileNameA, data: multiFileA },
+    { name: multiFileNameB, data: multiFileB }
+  ])
+  watchTorrentFileBuffer = makeTorrent(`http://127.0.0.1:${port}/announce`, watchPayload, watchName)
+  watchDir = join(home, 'watch')
+  mkdirSync(watchDir, { recursive: true })
 
   const launched = await launchApp()
   app = launched.electronApp
@@ -452,6 +553,12 @@ test('has no automated accessibility violations in the main regression screens',
   await category.fill(original)
   await page.getByText('Unsaved changes').waitFor({ state: 'detached' })
 
+  await page.getByRole('tab', { name: 'Speed' }).click()
+  await audit(page, 'light settings speed')
+
+  await page.getByRole('tab', { name: 'Network' }).click()
+  await audit(page, 'light settings network')
+
   await page.getByRole('tab', { name: 'Schedule' }).click()
   await audit(page, 'light settings schedule')
 
@@ -581,6 +688,68 @@ test('keeps a download that finishes in the startup cleanup window', async () =>
   assert.equal(kept, true, 'startup cleanup must not purge a download added after launch')
 })
 
+test('routes a download through the configured proxy', async () => {
+  const seen = []
+  const proxy = http.createServer((request, response) => {
+    seen.push(request.url || '')
+    let target
+    try {
+      target = new URL(request.url || '')
+    } catch {
+      response.writeHead(400)
+      response.end('bad proxy request')
+      return
+    }
+    const upstream = http.request(
+      {
+        hostname: target.hostname,
+        port: target.port,
+        path: target.pathname + target.search,
+        method: request.method,
+        headers: request.headers
+      },
+      (upstreamResponse) => {
+        response.writeHead(upstreamResponse.statusCode || 502, upstreamResponse.headers)
+        upstreamResponse.pipe(response)
+      }
+    )
+    upstream.on('error', () => {
+      response.writeHead(502)
+      response.end('upstream failed')
+    })
+    request.pipe(upstream)
+  })
+  await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve))
+  const proxyPort = proxy.address().port
+  try {
+    await page.evaluate(
+      async (url) => await window.api.settings.set({ proxy: url }),
+      `http://127.0.0.1:${proxyPort}`
+    )
+    await addDownload(`http://127.0.0.1:${port}/${proxiedName}`)
+    await waitForRow('row-complete', proxiedName)
+    assert.ok(
+      seen.some((entry) => entry.endsWith(`/${proxiedName}`)),
+      `expected the HTTP proxy to see ${proxiedName}, saw ${JSON.stringify(seen)}`
+    )
+  } finally {
+    await page.evaluate(async () => await window.api.settings.set({ proxy: '' }))
+    await new Promise((resolve) => proxy.close(resolve))
+  }
+})
+
+test('applies a custom User-Agent to new downloads', async () => {
+  const agent = `SPATE-E2E/${token}`
+  await page.evaluate(async (value) => await window.api.settings.set({ userAgent: value }), agent)
+  await addDownload(`http://127.0.0.1:${port}/${agentName}`)
+  await waitForRow('row-complete', agentName)
+  assert.ok(
+    agentUserAgents.includes(agent),
+    `expected the custom User-Agent, saw ${JSON.stringify(agentUserAgents)}`
+  )
+  await page.evaluate(async () => await window.api.settings.set({ userAgent: '' }))
+})
+
 test('starts a .torrent link as one download without saving the descriptor', async () => {
   const torrentUrl = `http://127.0.0.1:${port}/${torrentDescriptorName}`
   await addDownload(torrentUrl)
@@ -603,6 +772,87 @@ test('starts a .torrent link as one download without saving the descriptor', asy
     readdirSync(downloadDir).every((name) => !name.endsWith('.torrent')),
     'no descriptor file should remain in the download folder'
   )
+})
+
+test('lets a torrent keep only the selected files', async () => {
+  await addDownload(`http://127.0.0.1:${port}/${multiDescriptorName}`)
+  const row = page.locator('.download-row', { hasText: multiName }).first()
+  await row.waitFor({ state: 'visible', timeout: 30_000 })
+  await page.waitForTimeout(800)
+
+  await row.getByRole('button', { name: 'Select files' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor()
+  await dialog.locator('.torrent-files-list').waitFor({ timeout: 15_000 })
+  const second = dialog.getByRole('checkbox', { name: `${multiName}/${multiFileNameB}` })
+  await second.waitFor()
+  assert.equal(await second.isChecked(), true)
+  await second.uncheck()
+  await page.waitForTimeout(1500)
+  assert.equal(
+    await second.isChecked(),
+    false,
+    'polling must not reset a file selection while its dialog is open'
+  )
+  await audit(page, 'torrent files dialog')
+  await dialog.getByRole('button', { name: 'Apply selection' }).click()
+  await dialog.waitFor({ state: 'hidden', timeout: 30_000 })
+
+  let files = null
+  const deadline = Date.now() + 20_000
+  while (Date.now() < deadline) {
+    files = await page.evaluate(async (name) => {
+      const keys = ['gid', 'bittorrent', 'files', 'status']
+      const [active, waiting, stopped] = await Promise.all([
+        window.api.rpc.call('aria2.tellActive', [keys]),
+        window.api.rpc.call('aria2.tellWaiting', [0, 100, keys]),
+        window.api.rpc.call('aria2.tellStopped', [0, 100, keys])
+      ])
+      const item = [...active, ...waiting, ...stopped].find(
+        (entry) => entry.bittorrent?.info?.name === name
+      )
+      return item?.files?.map((file) => ({ path: file.path, selected: file.selected })) ?? null
+    }, multiName)
+    if (
+      files?.some(
+        (file) => file.path?.endsWith(`/${multiFileNameA}`) && file.selected === 'true'
+      ) &&
+      files?.some((file) => file.path?.endsWith(`/${multiFileNameB}`) && file.selected === 'false')
+    ) {
+      break
+    }
+    await page.waitForTimeout(250)
+  }
+  assert.ok(files, 'the multi-file torrent should still exist in aria2')
+  assert.equal(files.find((file) => file.path?.endsWith(`/${multiFileNameB}`))?.selected, 'false')
+  assert.equal(files.find((file) => file.path?.endsWith(`/${multiFileNameA}`))?.selected, 'true')
+
+  await row.getByRole('button', { name: 'Select files' }).click()
+  const again = page.getByRole('dialog')
+  await again.waitFor()
+  await again.locator('.torrent-files-list').waitFor({ timeout: 15_000 })
+  assert.equal(
+    await again.getByRole('checkbox', { name: `${multiName}/${multiFileNameB}` }).isChecked(),
+    false,
+    'the saved selection must be shown when the dialog opens again'
+  )
+  await again.getByRole('button', { name: 'Cancel' }).click()
+  await again.waitFor({ state: 'hidden' })
+})
+
+test('adds torrents placed in the watch folder', async () => {
+  await page.evaluate(
+    async ({ folder }) => await window.api.settings.set({ watchFolder: folder }),
+    { folder: watchDir }
+  )
+  const source = join(watchDir, watchDescriptorFile)
+  writeFileSync(source, watchTorrentFileBuffer)
+  await page
+    .locator('.download-row', { hasText: watchName })
+    .first()
+    .waitFor({ state: 'visible', timeout: 30_000 })
+  assert.ok(existsSync(source), 'the watch folder must not delete the source torrent')
+  await page.evaluate(async () => await window.api.settings.set({ watchFolder: '' }))
 })
 
 test('asks before closing the window with unsaved Settings changes', async () => {

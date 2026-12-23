@@ -54,6 +54,11 @@ the AppImage.
   inside a torrent before a download starts, and it reports when a resume is not possible.
 - **Authentication when you need it.** Optional per-download HTTP/FTP/SFTP credentials and an
   SFTP private-key picker, with credentials redacted from the diagnostic log.
+- **Torrent control.** Pick exactly which files a torrent downloads, add torrents
+  automatically from a watch folder, and stop seeding at a time, a ratio, or both.
+- **Network and per-download limits.** An HTTP(S) proxy with optional credentials
+  and a bypass list, a custom User-Agent, and optional download/upload caps for
+  each new transfer.
 - **Speed with a schedule.** Download and upload limits plus time-of-day rules that switch
   bandwidth automatically.
 - **A considerate desktop app.** Light, dark, and system themes; tray support (or an explicit
@@ -126,7 +131,9 @@ end-to-end suite, checks the artifact, attaches the AppImage and its checksum, a
 publishes the changelog entry as the release notes.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the process model and security
-boundaries, and [docs/TESTING.md](docs/TESTING.md) for the test layers.
+boundaries, [docs/TESTING.md](docs/TESTING.md) for the test layers, and
+[docs/FEATURE-STUDY.md](docs/FEATURE-STUDY.md) for the comparison with Mister Download
+Manager, Gopeed, and qBittorrent.
 
 ## Website
 

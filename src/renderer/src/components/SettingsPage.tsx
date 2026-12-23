@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FolderOpen,
   Gauge,
+  Globe,
   Info,
   LoaderCircle,
   Mail,
@@ -23,6 +24,7 @@ import ConfirmDialog from './ConfirmDialog'
 import { BrandMark } from './Brand'
 import { InlineSwitch, NumberField, ToggleRow } from './SettingsControls'
 import { getErrorMessage } from '../lib'
+import { parseProxyUrl } from '../../../shared/network'
 
 interface SettingsPageProps {
   state: AppState
@@ -34,7 +36,7 @@ interface SettingsPageProps {
   notify: (message: string, kind?: ToastKind) => void
 }
 
-type Section = 'general' | 'performance' | 'speed' | 'schedule' | 'about'
+type Section = 'general' | 'performance' | 'network' | 'speed' | 'schedule' | 'about'
 
 const REPO_URL = 'https://github.com/balnaimi/SPATE'
 const WEBSITE_URL = 'https://balnaimi.github.io/SPATE/'
@@ -72,10 +74,18 @@ function editable(settings: Settings) {
     speedLimitDownload: settings.speedLimitDownload,
     speedLimitUpload: settings.speedLimitUpload,
     seedTime: settings.seedTime,
+    seedRatio: settings.seedRatio,
     notifications: settings.notifications,
     minimizeToTray: settings.minimizeToTray,
     startMinimized: settings.startMinimized,
     clipboardWatch: settings.clipboardWatch,
+    watchFolder: settings.watchFolder,
+    watchFolderCategory: settings.watchFolderCategory,
+    proxy: settings.proxy,
+    proxyUser: settings.proxyUser,
+    proxyPass: settings.proxyPass,
+    noProxy: settings.noProxy,
+    userAgent: settings.userAgent,
     categories: settings.categories,
     scheduler: settings.scheduler
   }
@@ -168,9 +178,34 @@ export default function SettingsPage({
     if (chosen) set({ downloadDir: chosen })
   }
 
+  const pickWatchDirectory = async (): Promise<void> => {
+    const chosen = await window.api.dialog.chooseDirectory()
+    if (chosen) set({ watchFolder: chosen })
+  }
+
   const save = async (): Promise<void> => {
     if (form.categories.some((entry) => !validCategoryDir(entry.dir))) {
       notify(t('settings.general.categoryInvalid'), 'error')
+      return
+    }
+    const proxy = parseProxyUrl(form.proxy)
+    if (!proxy.ok) {
+      notify(
+        t(
+          proxy.error === 'proxy-credentials'
+            ? 'settings.network.proxyCredentials'
+            : 'settings.network.proxyInvalid'
+        ),
+        'error'
+      )
+      return
+    }
+    if (form.userAgent.length > 1024 || /[\r\n\0]/.test(form.userAgent)) {
+      notify(t('settings.network.userAgentInvalid'), 'error')
+      return
+    }
+    if (form.noProxy.length > 4096 || /[\r\n\0]/.test(form.noProxy)) {
+      notify(t('settings.network.noProxyInvalid'), 'error')
       return
     }
     setSaving(true)
@@ -217,6 +252,7 @@ export default function SettingsPage({
   }> = [
     { id: 'general', icon: SlidersHorizontal, label: t('settings.tabs.general') },
     { id: 'performance', icon: Gauge, label: t('settings.tabs.performance') },
+    { id: 'network', icon: Globe, label: t('settings.tabs.network') },
     { id: 'speed', icon: Timer, label: t('settings.tabs.speed') },
     { id: 'schedule', icon: CalendarClock, label: t('settings.tabs.schedule') },
     { id: 'about', icon: Info, label: t('settings.tabs.about') }
@@ -300,6 +336,62 @@ export default function SettingsPage({
                   {t('settings.general.browse')}
                 </button>
               </div>
+            </div>
+          </section>
+
+          <section className="settings-card">
+            <div className="card-heading">
+              <h2>{t('settings.general.watchTitle')}</h2>
+              <p>{t('settings.general.watchHint')}</p>
+            </div>
+            <div className="field">
+              <label htmlFor="settings-watch-folder">{t('settings.general.watchFolder')}</label>
+              <div className="input-with-button">
+                <input
+                  id="settings-watch-folder"
+                  className="input"
+                  value={form.watchFolder}
+                  readOnly
+                  dir="ltr"
+                  placeholder={t('settings.general.watchNone')}
+                />
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={() => void pickWatchDirectory()}
+                >
+                  <FolderOpen size={15} />
+                  {t('settings.general.browse')}
+                </button>
+                {form.watchFolder && (
+                  <button
+                    type="button"
+                    className="icon-button icon-button-small"
+                    onClick={() => set({ watchFolder: '' })}
+                    title={t('settings.general.watchStop')}
+                    aria-label={t('settings.general.watchStop')}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="settings-watch-category">{t('settings.general.watchCategory')}</label>
+              <select
+                id="settings-watch-category"
+                className="input select"
+                value={form.watchFolderCategory}
+                onChange={(event) => set({ watchFolderCategory: event.target.value })}
+              >
+                <option value="">{t('settings.general.watchCategoryDefault')}</option>
+                {form.categories.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {t(`categories.${entry.id}`)}
+                  </option>
+                ))}
+              </select>
+              <p className="muted small">{t('settings.general.watchCategoryHint')}</p>
             </div>
           </section>
 
@@ -479,6 +571,93 @@ export default function SettingsPage({
         </div>
       )}
 
+      {section === 'network' && (
+        <div className="settings-stack">
+          <section className="settings-card">
+            <div className="card-heading">
+              <h2>{t('settings.network.proxyTitle')}</h2>
+              <p>{t('settings.network.proxyHint')}</p>
+            </div>
+            <div className="field">
+              <label htmlFor="settings-proxy">{t('settings.network.proxy')}</label>
+              <input
+                id="settings-proxy"
+                className="input"
+                value={form.proxy}
+                dir="ltr"
+                spellCheck={false}
+                autoComplete="off"
+                placeholder={t('settings.network.proxyPlaceholder')}
+                onChange={(event) => set({ proxy: event.target.value })}
+              />
+            </div>
+            <div className="field-grid">
+              <div className="field">
+                <label htmlFor="settings-proxy-user">{t('settings.network.proxyUser')}</label>
+                <input
+                  id="settings-proxy-user"
+                  className="input"
+                  value={form.proxyUser}
+                  dir="ltr"
+                  spellCheck={false}
+                  autoComplete="off"
+                  onChange={(event) => set({ proxyUser: event.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="settings-proxy-pass">{t('settings.network.proxyPass')}</label>
+                <input
+                  id="settings-proxy-pass"
+                  className="input"
+                  type="password"
+                  value={form.proxyPass}
+                  dir="ltr"
+                  autoComplete="new-password"
+                  onChange={(event) => set({ proxyPass: event.target.value })}
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="settings-no-proxy">{t('settings.network.noProxy')}</label>
+              <input
+                id="settings-no-proxy"
+                className="input"
+                value={form.noProxy}
+                dir="ltr"
+                spellCheck={false}
+                autoComplete="off"
+                placeholder={t('settings.network.noProxyPlaceholder')}
+                onChange={(event) => set({ noProxy: event.target.value })}
+              />
+              <p className="muted small">{t('settings.network.noProxyHint')}</p>
+            </div>
+          </section>
+
+          <section className="settings-card">
+            <div className="card-heading">
+              <h2>{t('settings.network.identityTitle')}</h2>
+              <p>{t('settings.network.identityHint')}</p>
+            </div>
+            <div className="field">
+              <label htmlFor="settings-user-agent">{t('settings.network.userAgent')}</label>
+              <input
+                id="settings-user-agent"
+                className="input"
+                value={form.userAgent}
+                dir="ltr"
+                spellCheck={false}
+                autoComplete="off"
+                placeholder={t('settings.network.userAgentPlaceholder')}
+                onChange={(event) => set({ userAgent: event.target.value })}
+              />
+              <p className="muted small">{t('settings.network.userAgentHint')}</p>
+            </div>
+          </section>
+
+          <p className="muted small">{t('settings.network.applies')}</p>
+        </div>
+      )}
+
       {section === 'speed' && (
         <div className="settings-stack">
           <section className="settings-card">
@@ -511,8 +690,20 @@ export default function SettingsPage({
                 suffix={t('settings.speed.seedUnit')}
                 onChange={(value) => set({ seedTime: value })}
               />
+              <NumberField
+                id="settings-seed-ratio"
+                label={t('settings.speed.ratio')}
+                value={form.seedRatio}
+                min={0}
+                max={100}
+                step={0.1}
+                inputMode="decimal"
+                suffix={t('settings.speed.ratioUnit')}
+                onChange={(value) => set({ seedRatio: value })}
+              />
             </div>
             <p className="muted small">{t('settings.speed.seedHint')}</p>
+            <p className="muted small">{t('settings.speed.ratioHint')}</p>
           </section>
         </div>
       )}

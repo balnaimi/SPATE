@@ -70,6 +70,14 @@ export function redactSecrets(text: string): string {
       '$1[redacted]$2'
     )
     .replace(/(--(?:http-passwd|ftp-passwd|sftp-passwd|private-key)=)\S+/gi, '$1[redacted]')
+    .replace(
+      /("(?:all-proxy|http-proxy|https-proxy|ftp-proxy)-(?:user|passwd)"\s*:\s*")[^"]*(")/gi,
+      '$1[redacted]$2'
+    )
+    .replace(
+      /(--(?:all-proxy|http-proxy|https-proxy|ftp-proxy)-(?:user|passwd)=)\S+/gi,
+      '$1[redacted]'
+    )
 }
 
 /** The last part of the log, for the in-app viewer. */

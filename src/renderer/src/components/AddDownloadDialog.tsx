@@ -62,6 +62,8 @@ export default function AddDownloadDialog({
   const [category, setCategory] = useState('')
   const [dir, setDir] = useState(settings.downloadDir || '')
   const [connections, setConnections] = useState('')
+  const [limitDownload, setLimitDownload] = useState('')
+  const [limitUpload, setLimitUpload] = useState('')
   const [authUser, setAuthUser] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [privateKeyPath, setPrivateKeyPath] = useState('')
@@ -140,12 +142,27 @@ export default function AddDownloadDialog({
     timeout: String(settings.timeout),
     'connect-timeout': String(settings.connectTimeout),
     'seed-time': String(settings.seedTime),
+    'seed-ratio': String(Number.isFinite(settings.seedRatio) ? settings.seedRatio : 1),
+    ...perDownloadLimits(),
     ...credentialOptions({
       username: authUser,
       password: authPassword,
       privateKey: privateKeyPath
     })
   })
+
+  const perDownloadLimits = (): Record<string, string> => {
+    const limits: Record<string, string> = {}
+    const download = Number(limitDownload)
+    const upload = Number(limitUpload)
+    if (Number.isFinite(download) && download > 0) {
+      limits['max-download-limit'] = String(Math.max(1, Math.round(download * 1024)))
+    }
+    if (Number.isFinite(upload) && upload > 0) {
+      limits['max-upload-limit'] = String(Math.max(1, Math.round(upload * 1024)))
+    }
+    return limits
+  }
 
   const connectionOverridesFor = async (url: string): Promise<Record<string, string>> => {
     if (connections) return manualConnections()
@@ -487,6 +504,36 @@ export default function AddDownloadDialog({
                 ))}
               </select>
               <p className="muted">{t('add.connectionsHint')}</p>
+
+              <div className="field-grid">
+                <div className="field">
+                  <label htmlFor="download-limit">{t('add.downloadLimit')}</label>
+                  <input
+                    id="download-limit"
+                    className="input"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={limitDownload}
+                    placeholder={t('add.limitPlaceholder')}
+                    onChange={(event) => setLimitDownload(event.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="download-upload-limit">{t('add.uploadLimit')}</label>
+                  <input
+                    id="download-upload-limit"
+                    className="input"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={limitUpload}
+                    placeholder={t('add.limitPlaceholder')}
+                    onChange={(event) => setLimitUpload(event.target.value)}
+                  />
+                </div>
+              </div>
+              <p className="muted">{t('add.limitHint')}</p>
 
               <div className="advanced-auth">
                 <span className="advanced-title">{t('add.authTitle')}</span>

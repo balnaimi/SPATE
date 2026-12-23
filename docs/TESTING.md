@@ -42,11 +42,16 @@ runtime and the real aria2 engine. It covers:
 
 - an HTTP download completing, a failed link retrying, and the file contents;
 - a `.torrent` link starting its contents without saving or listing the descriptor;
+- selecting files inside a real torrent and seeing aria2 apply the selection;
+- a torrent placed in the watch folder being added automatically;
+- an HTTP download through a real local proxy and a custom User-Agent observed
+  by the test server;
 - the clipboard toast action and the absence of implicit clipboard prefill;
 - completed/failed history surviving an application restart;
 - axe accessibility checks on the downloads list, settings (including the
-  unsaved indicator), log dialog, Add dialog, and the website in light/dark and
-  English/Arabic modes, including the mobile navigation menu.
+  unsaved indicator, Speed, Network, and Schedule), the torrent-files dialog,
+  log dialog, Add dialog, and the website in light/dark and English/Arabic modes,
+  including the mobile navigation menu.
 
 The suite stores its state in a temporary HOME/XDG profile, runs its own local
 HTTP server, and restores the system clipboard when it finishes. It builds the

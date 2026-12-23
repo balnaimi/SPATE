@@ -36,10 +36,18 @@ function baseSettings(): Settings {
     speedLimitDownload: 0,
     speedLimitUpload: 0,
     seedTime: 0,
+    seedRatio: 1,
     notifications: true,
     minimizeToTray: false,
     startMinimized: false,
     clipboardWatch: true,
+    watchFolder: '',
+    watchFolderCategory: '',
+    proxy: '',
+    proxyUser: '',
+    proxyPass: '',
+    noProxy: '',
+    userAgent: '',
     categories: [{ id: 'video', dir: 'Video', extensions: ['mp4'] }],
     scheduler: [],
     rpcPort: 0,
@@ -185,6 +193,54 @@ describe('filterAllowedOptions', () => {
 })
 
 describe('coerceSettings', () => {
+  it('normalises valid proxy settings and clears invalid ones', () => {
+    const ok = coerceSettings(baseSettings(), {
+      proxy: 'http://127.0.0.1:8080/',
+      userAgent: '  SPATE test  ',
+      noProxy: '  localhost,127.0.0.1  '
+    })
+    expect(ok.settings.proxy).toBe('http://127.0.0.1:8080')
+    expect(ok.settings.userAgent).toBe('SPATE test')
+    expect(ok.settings.noProxy).toBe('localhost,127.0.0.1')
+
+    const invalid = coerceSettings(baseSettings(), {
+      proxy: 'socks5://127.0.0.1:1080',
+      userAgent: 'first\nsecond'
+    })
+    expect(invalid.settings.proxy).toBe('')
+    expect(invalid.settings.userAgent).toBe('')
+    expect(invalid.repaired).toBe(true)
+  })
+
+  it('keeps a fractional seed ratio and clamps it', () => {
+    const rounded = coerceSettings(baseSettings(), { seedRatio: 1.256 })
+    expect(rounded.settings.seedRatio).toBe(1.26)
+    expect(rounded.repaired).toBe(true)
+
+    const clamped = coerceSettings(baseSettings(), { seedRatio: 500 })
+    expect(clamped.settings.seedRatio).toBe(100)
+    expect(clamped.repaired).toBe(true)
+  })
+
+  it('only accepts an absolute watch folder and a known category', () => {
+    const validPath = '/home/u/SpateWatch'
+    const valid = coerceSettings(baseSettings(), {
+      watchFolder: validPath,
+      watchFolderCategory: 'video'
+    })
+    expect(valid.settings.watchFolder).toBe(validPath)
+    expect(valid.settings.watchFolderCategory).toBe('video')
+    expect(valid.repaired).toBe(false)
+
+    const relative = coerceSettings(baseSettings(), { watchFolder: 'relative/folder' })
+    expect(relative.settings.watchFolder).toBe('')
+    expect(relative.repaired).toBe(true)
+
+    const unknown = coerceSettings(baseSettings(), { watchFolderCategory: 'missing' })
+    expect(unknown.settings.watchFolderCategory).toBe('')
+    expect(unknown.repaired).toBe(true)
+  })
+
   it('keeps valid values', () => {
     const { settings, repaired } = coerceSettings(baseSettings(), {
       maxConcurrentDownloads: 8,
@@ -334,6 +390,15 @@ describe('sanitizeRpcParams', () => {
         'private-key': '/home/u/.ssh/id_ed25519'
       }
     ])
+  })
+
+  it('allows only file selection changes on an existing download', () => {
+    expect(sanitizeRpcParams('aria2.changeOption', ['gid', { 'select-file': '1,3-5' }])).toEqual([
+      'gid',
+      { 'select-file': '1,3-5' }
+    ])
+    expect(() => sanitizeRpcParams('aria2.changeOption', ['gid', { dir: '/tmp' }])).toThrow()
+    expect(() => sanitizeRpcParams('aria2.changeOption', ['gid', { 'seed-time': '10' }])).toThrow()
   })
 
   it('filters download options and refuses the dangerous ones', () => {

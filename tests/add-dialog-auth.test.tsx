@@ -23,10 +23,18 @@ const settings: Settings = {
   speedLimitDownload: 0,
   speedLimitUpload: 0,
   seedTime: 0,
+  seedRatio: 1,
   notifications: true,
   minimizeToTray: false,
   startMinimized: false,
   clipboardWatch: true,
+  watchFolder: '',
+  watchFolderCategory: '',
+  proxy: '',
+  proxyUser: '',
+  proxyPass: '',
+  noProxy: '',
+  userAgent: '',
   categories: [],
   scheduler: [],
   rpcPort: 0,
@@ -72,6 +80,35 @@ afterEach(() => {
 })
 
 describe('AddDownloadDialog authentication fields', () => {
+  it('passes per-download speed limits in bytes per second', async () => {
+    const downloads = {
+      addUrls,
+      addTorrentFile: vi.fn(async () => 'gid'),
+      addMetalinkFile: vi.fn(async () => 'gid')
+    } as unknown as DownloadsApi
+    render(
+      <AddDownloadDialog
+        settings={settings}
+        downloads={downloads}
+        engineReady
+        initialUrls="https://example.com/file.bin"
+        onClose={onClose}
+        onAdded={onAdded}
+      />
+    )
+
+    fireEvent.change(screen.getByLabelText('Download limit (KB/s)'), {
+      target: { value: '256' }
+    })
+    fireEvent.change(screen.getByLabelText('Upload limit (KB/s)'), { target: { value: '64' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start download' }))
+
+    await waitFor(() => expect(addUrls).toHaveBeenCalled())
+    const [, options] = addUrls.mock.calls[0] as [string[], Record<string, string>]
+    expect(options['max-download-limit']).toBe(String(256 * 1024))
+    expect(options['max-upload-limit']).toBe(String(64 * 1024))
+  })
+
   it('passes credentials and the SFTP key to aria2', async () => {
     const downloads = { addUrls } as unknown as DownloadsApi
     render(

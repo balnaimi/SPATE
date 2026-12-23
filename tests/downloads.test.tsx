@@ -147,6 +147,39 @@ describe('useDownloads', () => {
     expect(result.current.active).toHaveLength(1)
   })
 
+  it('loads torrent files and applies a deduplicated selection', async () => {
+    results['aria2.getFiles'] = [
+      { index: '1', path: '/downloads/pack/a.bin', length: '10', selected: 'true' },
+      { index: '2', path: '/downloads/pack/b.bin', length: '20', selected: 'false' }
+    ]
+    const { result } = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0))
+
+    const files = await result.current.getFiles('gid')
+    expect(files).toHaveLength(2)
+    expect(calls.some((call) => call.method === 'aria2.getFiles')).toBe(true)
+
+    let selection: Awaited<ReturnType<typeof result.current.selectFiles>> | undefined
+    await act(async () => {
+      selection = await result.current.selectFiles('gid', [3, 1, 1, 0, -2, 2.5])
+    })
+    expect(selection).toEqual({ ok: true })
+    const change = calls.find((call) => call.method === 'aria2.changeOption')
+    expect(change?.params).toEqual(['gid', { 'select-file': '1,3' }])
+  })
+
+  it('refuses an empty file selection before calling aria2', async () => {
+    const { result } = renderHook(() => useDownloads(true))
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0))
+
+    let selection: Awaited<ReturnType<typeof result.current.selectFiles>> | undefined
+    await act(async () => {
+      selection = await result.current.selectFiles('gid', [0, -1])
+    })
+    expect(selection).toEqual({ ok: false, error: 'no-files' })
+    expect(calls.some((call) => call.method === 'aria2.changeOption')).toBe(false)
+  })
+
   it('reveals a single-file download by selecting the file', async () => {
     results['aria2.tellStopped'] = [
       {
