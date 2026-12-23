@@ -464,6 +464,25 @@ test('has no automated accessibility violations in the main regression screens',
   const logDialog = page.getByRole('dialog')
   await logDialog.waitFor()
   await logDialog.locator('.log-view').waitFor({ timeout: 10_000 })
+  // The footer actions start disabled until the log tail resolves. Wait for
+  // the loaded state so axe checks contrast of the real controls, not the
+  // transient loading placeholders.
+  await page.waitForFunction(
+    () => {
+      const dialog = document.querySelector('[role="dialog"]')
+      if (!dialog?.querySelector('.log-view')) return false
+      const enabled = (label) => {
+        const button = Array.from(dialog.querySelectorAll('button')).find((entry) =>
+          (entry.textContent || '').includes(label)
+        )
+        return Boolean(button && !button.disabled)
+      }
+      return enabled('Show file') && enabled('Clear log') && enabled('Copy all')
+    },
+    undefined,
+    { timeout: 10_000 }
+  )
+  await page.waitForTimeout(200)
   await audit(page, 'dark log dialog')
   await logDialog.getByRole('button', { name: 'Close' }).click()
   await logDialog.waitFor({ state: 'hidden' })
