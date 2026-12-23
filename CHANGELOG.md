@@ -16,6 +16,8 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-23
+
 ### Fixed
 
 - Torrent and metalink links now start their contents in one step. aria2 follows
