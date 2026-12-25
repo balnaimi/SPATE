@@ -1,1 +1,1 @@
-export type Page = 'downloads' | 'settings'
+export type Page = 'downloads' | 'settings' | 'guide'

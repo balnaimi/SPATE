@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Download, Monitor, Moon, Settings2, Sun, Terminal, Waves } from 'lucide-react'
+import { BookOpen, Download, Monitor, Moon, Settings2, Sun, Terminal, Waves } from 'lucide-react'
 import type { Language, ThemePreference } from '../../../shared/types'
 import type { Page } from '../types'
 import { formatSpeed } from '../lib'
@@ -70,6 +70,16 @@ export default function Sidebar({
         >
           <Settings2 size={18} strokeWidth={1.9} />
           <span>{t('nav.settings')}</span>
+        </button>
+        <button
+          type="button"
+          className={`sidebar-link${page === 'guide' ? ' is-active' : ''}`}
+          onClick={() => onNavigate('guide')}
+          aria-current={page === 'guide' ? 'page' : undefined}
+          aria-keyshortcuts="F1"
+        >
+          <BookOpen size={18} strokeWidth={1.9} />
+          <span>{t('nav.guide')}</span>
         </button>
       </nav>
 

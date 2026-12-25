@@ -16,6 +16,19 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Added
+
+- Add an in-app user guide, reachable from the sidebar, the empty downloads
+  screen, Settings → About, and F1. It includes a quick-start, contents
+  navigation, and coverage of adding downloads, torrents, managing the queue,
+  performance, speed and seeding, folders, network, troubleshooting, and
+  keyboard shortcuts. The guide is available in English and Arabic.
+
+### Changed
+
+- Settings → About, the empty downloads state, and the keyboard shortcut list
+  now link to the guide.
+
 ## [2.0.0] - 2026-12-23
 
 ### Changed

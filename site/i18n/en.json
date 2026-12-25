@@ -75,7 +75,7 @@
     "imageAlt": "SPATE settings showing download folder, behavior, and performance controls",
     "bullets": {
       "settings": "Download folder, concurrency, limits, and schedules in one place.",
-      "diagnostics": "A diagnostic log built for real support questions.",
+      "diagnostics": "A diagnostic log for real support questions, plus an in-app user guide for everyday use.",
       "language": "A mirrored interface that reads naturally in Arabic."
     }
   },

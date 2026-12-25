@@ -15,6 +15,7 @@ import Sidebar from './components/Sidebar'
 import Topbar from './components/Topbar'
 import DownloadsPage from './components/DownloadsPage'
 import SettingsPage from './components/SettingsPage'
+import GuidePage from './components/GuidePage'
 import AddDownloadDialog from './components/AddDownloadDialog'
 import LogDialog from './components/LogDialog'
 import UpdateBanner from './components/UpdateBanner'
@@ -349,6 +350,8 @@ export default function App() {
         const input = document.querySelector<HTMLInputElement>('input[type="search"]')
         input?.focus()
         input?.select()
+      } else if (action === 'guide') {
+        requestNavigate('guide')
       } else {
         requestNavigate('settings')
       }
@@ -371,9 +374,18 @@ export default function App() {
     )
   }
 
-  const pageTitle = page === 'downloads' ? t('page.downloadsTitle') : t('page.settingsTitle')
+  const pageTitle =
+    page === 'downloads'
+      ? t('page.downloadsTitle')
+      : page === 'settings'
+        ? t('page.settingsTitle')
+        : t('page.guideTitle')
   const pageSubtitle =
-    page === 'downloads' ? t('page.downloadsSubtitle') : t('page.settingsSubtitle')
+    page === 'downloads'
+      ? t('page.downloadsSubtitle')
+      : page === 'settings'
+        ? t('page.settingsSubtitle')
+        : t('page.guideSubtitle')
   const canAdd = engine.ready
   const offlineBanner = !engine.ready && (engine.message !== null || showOfflineBanner)
   const updateVisible = Boolean(update?.hasUpdate && update.latestVersion !== dismissedUpdate)
@@ -429,17 +441,25 @@ export default function App() {
               downloads={downloads}
               engineReady={engine.ready}
               onOpenAdd={() => openAdd()}
+              onOpenGuide={() => requestNavigate('guide')}
               notify={notify}
             />
-          ) : (
+          ) : page === 'settings' ? (
             <SettingsPage
               state={state}
               onChanged={refresh}
               onCheckUpdates={() => void checkUpdates(true)}
               checkingUpdate={checkingUpdate}
               onShowLog={() => setShowLog(true)}
+              onShowGuide={() => requestNavigate('guide')}
               onDirtyChange={handleSettingsDirty}
               notify={notify}
+            />
+          ) : (
+            <GuidePage
+              engineReady={engine.ready}
+              onOpenAdd={() => openAdd()}
+              onOpenSettings={() => requestNavigate('settings')}
             />
           )}
         </div>

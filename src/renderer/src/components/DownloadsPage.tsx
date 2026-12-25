@@ -1,6 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Inbox, Pause, Play, Search, SearchX, Trash2, TriangleAlert, X } from 'lucide-react'
+import {
+  BookOpen,
+  Inbox,
+  Pause,
+  Play,
+  Search,
+  SearchX,
+  Trash2,
+  TriangleAlert,
+  X
+} from 'lucide-react'
 import type { DownloadsApi, NormalizedItem, ActionResult } from '../downloads'
 import type { ToastKind } from './Toast'
 import FlowSummary from './FlowSummary'
@@ -14,6 +24,7 @@ interface DownloadsPageProps {
   downloads: DownloadsApi
   engineReady: boolean
   onOpenAdd: () => void
+  onOpenGuide: () => void
   notify: (message: string, kind?: ToastKind) => void
 }
 
@@ -29,6 +40,7 @@ export default function DownloadsPage({
   downloads,
   engineReady,
   onOpenAdd,
+  onOpenGuide,
   notify
 }: DownloadsPageProps) {
   const { t } = useTranslation()
@@ -254,9 +266,15 @@ export default function DownloadsPage({
           <h2>{emptyTitle}</h2>
           {emptyBody && <p>{emptyBody}</p>}
           {showEmptyCta && engineReady && (
-            <button type="button" className="button button-primary" onClick={onOpenAdd}>
-              {t('toolbar.addFirst')}
-            </button>
+            <div className="empty-actions">
+              <button type="button" className="button button-primary" onClick={onOpenAdd}>
+                {t('toolbar.addFirst')}
+              </button>
+              <button type="button" className="button button-secondary" onClick={onOpenGuide}>
+                <BookOpen size={15} strokeWidth={1.9} aria-hidden="true" />
+                {t('guide.open')}
+              </button>
+            </div>
           )}
         </div>
       )}

@@ -5,7 +5,8 @@
   "nav": {
     "downloads": "Downloads",
     "settings": "Settings",
-    "main": "Main navigation"
+    "main": "Main navigation",
+    "guide": "Guide"
   },
   "common": {
     "loading": "Loading…",
@@ -40,7 +41,9 @@
     "downloadsTitle": "Downloads",
     "downloadsSubtitle": "Everything you are pulling in, in one calm place.",
     "settingsTitle": "Settings",
-    "settingsSubtitle": "Tune how SPATE downloads, saves, and behaves."
+    "settingsSubtitle": "Tune how SPATE downloads, saves, and behaves.",
+    "guideTitle": "User guide",
+    "guideSubtitle": "Learn SPATE from the first link to the last finished file."
   },
   "sidebar": {
     "flow": "Live flow",
@@ -296,7 +299,8 @@
       "checking": "Checking…",
       "upToDate": "SPATE is up to date.",
       "updateAvailable": "SPATE {{version}} is available.",
-      "notices": "Third-party notices"
+      "notices": "Third-party notices",
+      "guide": "User guide"
     },
     "discardTitle": "Discard unsaved changes?",
     "discardBody": "Your edits on this page will be lost.",
@@ -321,6 +325,119 @@
       "proxyCredentials": "Put proxy credentials in the username and password fields, not in the URL.",
       "userAgentInvalid": "The User-Agent must be one line under 1024 characters.",
       "noProxyInvalid": "No-proxy entries must be one line under 4096 characters."
+    }
+  },
+  "guide": {
+    "open": "Open the guide",
+    "contents": "On this page",
+    "hero": {
+      "eyebrow": "Getting started",
+      "title": "Your first download in three steps.",
+      "body": "SPATE turns aria2 into a calm, bilingual download desk. This guide covers adding work, choosing torrent files, shaping the queue, and fixing a stuck transfer. Press F1 any time to come back here.",
+      "add": "Start a download",
+      "settings": "Open settings"
+    },
+    "sections": {
+      "start": {
+        "title": "Start here",
+        "lead": "A download moves through three places: the New download dialog, the queue, and the result list.",
+        "steps": {
+          "open": "Open New download with the button at the top or Ctrl+N.",
+          "add": "Paste one or more links or a magnet, or choose a .torrent or .metalink file. Pick a save folder and, if you want, a category.",
+          "follow": "Choose Start download. Follow the item on the All or Active tab; finished and failed items collect in Completed and Failed."
+        },
+        "tip": "Settings is organised into General, Performance, Network, Speed, Schedule, and About. The About tab holds the version, license, update check, diagnostic log, and this guide."
+      },
+      "add": {
+        "title": "Add a download",
+        "lead": "The New download dialog accepts links, magnets, and local metadata files. It checks the destination before the first byte.",
+        "bullets": {
+          "links": "Links tab: paste one link per line. HTTP, HTTPS, FTP, SFTP, magnet links, and .torrent links are supported. SPATE ignores unsupported lines and reports how many it skipped.",
+          "files": "Torrent or metalink tab: choose one or more .torrent, .metalink, or .meta4 files from your computer.",
+          "preflight": "Preflight: SPATE checks files already in the destination. Complete files can be replaced, and partial downloads with an aria2 control file can resume. A partial file without a control file must be deleted and started again.",
+          "advanced": "Advanced options: connections per server, per-download speed limits, and optional HTTP/FTP/SFTP credentials or an SFTP private key. Per-download credentials are not stored in history."
+        }
+      },
+      "torrents": {
+        "title": "Torrents, magnets, and files",
+        "lead": "A torrent can contain many files. SPATE lets you choose which ones to download, even while the torrent is running.",
+        "bullets": {
+          "select": "Select files: every torrent row has a Select files action. Search the list, choose or clear files, and apply. At least one file must stay selected; changing a live torrent may restart it while keeping completed pieces.",
+          "oneStep": "Torrent links and magnets: a .torrent URL is fetched and its contents start automatically; the descriptor is not saved as a separate download. A magnet link first gathers metadata, then becomes the torrent.",
+          "metadata": "If a magnet has just been added, wait for its file list to appear before selecting files.",
+          "seeding": "Seeding: when a positive seed time is set, a finished torrent keeps sharing. The row shows Seeding and the upload speed; time and ratio limits are under Speed."
+        }
+      },
+      "manage": {
+        "title": "Manage downloads",
+        "lead": "The Downloads page is both the live queue and your local history.",
+        "bullets": {
+          "tabs": "Tabs and search: All, Active, Queue, Completed, and Failed. Search matches the download name and source host.",
+          "actions": "Row actions: pause, resume, open a completed file's folder, retry a failed item, select torrent files, or remove the record. Hover an icon to see its name.",
+          "order": "Queue order: in the Queue tab, use the up and down controls on waiting or paused items to change the order.",
+          "remove": "Remove: when a download has partial data, SPATE asks whether to keep it on disk or delete it too. Removing a completed record never deletes its file.",
+          "history": "History: recent completed and failed records remain after a restart in this computer's local profile. Clear finished removes records only; files stay where they were saved."
+        }
+      },
+      "speed": {
+        "title": "Speed, schedule, and seeding",
+        "lead": "Global limits come from Settings, per-download limits come from the Add dialog, and a schedule can override the global limits.",
+        "bullets": {
+          "limits": "Settings → Speed: set download and upload limits in KB/s, or 0 for unlimited.",
+          "schedule": "Speed schedule: add rules with From and To times plus download and upload limits. Rules are checked every minute and the first matching enabled rule sets the limit; a rule whose From is later than its To crosses midnight, and equal times apply all day.",
+          "seed": "Seed time and ratio: 0 minutes disables seeding; a positive value seeds after completion. A ratio of 1× means you upload as much as you downloaded, and 0 means no ratio limit. Seeding stops when either limit is reached, and seeding requires a seed time above 0.",
+          "perDownload": "Per-download limits: under Advanced options in the Add dialog, set download and upload limits for that item. Leave them empty to follow the global limits."
+        }
+      },
+      "performance": {
+        "title": "Connections and retries",
+        "lead": "The defaults work for most servers. Tune these only when a host throttles connections or a link is unreliable.",
+        "bullets": {
+          "concurrent": "Max concurrent downloads sets how many items transfer at once; the rest wait in the Queue tab.",
+          "segments": "Connections per server and Segments per download use parallel requests. Higher values can finish a large file faster, but some servers limit or block them.",
+          "split": "Only split files larger than sets the minimum size for parallel segments. Safe mode (Use 1 connection) is a quick fix for stubborn hosts.",
+          "retries": "Retries and timeouts: adjust retry attempts, the wait between retries, the transfer timeout, and the connection timeout. More patience helps unstable links but delays a clear failure.",
+          "result": "Connection, segment, split, and retry settings apply to downloads added afterwards. Max concurrent downloads changes how the current queue is scheduled right away."
+        }
+      },
+      "folders": {
+        "title": "Folders, behavior, and the watch folder",
+        "lead": "SPATE can keep a tidy download folder, category subfolders, and a drop folder for torrent files.",
+        "bullets": {
+          "destination": "Download folder: Settings → General sets the default. Each Add dialog also has its own Save to folder for that download.",
+          "categories": "Categories: the Folder menu in the Add dialog appends a category subfolder to the destination. Edit category folder names in Settings → General; use one folder name with no slashes. Renaming a category does not move files already downloaded.",
+          "watch": "Torrent watch folder: choose a folder in Settings → General. New .torrent, .metalink, and .meta4 files placed there are added automatically, optionally under a category. SPATE waits until the file stops changing, remembers handled files, and never moves or deletes the source.",
+          "behavior": "Behavior: desktop notifications, Keep running in the tray, Start minimized, and Watch the clipboard. Tray options are disabled when the desktop has no tray; closing the window then keeps the app visible.",
+          "clipboard": "Clipboard watching only suggests a copied link. You choose Add link or dismiss the suggestion; nothing is downloaded automatically."
+        }
+      },
+      "network": {
+        "title": "Network and privacy",
+        "lead": "Proxy and identity controls live in Settings → Network. The engine stays on this computer and SPATE has no accounts or telemetry.",
+        "bullets": {
+          "proxy": "Proxy: enter an HTTP or HTTPS proxy URL, optional username and password, and a comma-separated No proxy list. Changes apply to new connections; existing downloads keep the proxy they started with.",
+          "proxyLimit": "What is proxied: HTTP/HTTPS/FTP/SFTP downloads and HTTP tracker requests. aria2 does not proxy BitTorrent peer connections and does not support SOCKS for HTTP-family downloads; BitTorrent peers connect directly.",
+          "identity": "User-Agent: the identity aria2 sends with HTTP(S) requests. Leave it empty for aria2's default.",
+          "privacy": "Privacy: the local engine listens on loopback only and is protected by a per-install secret. Per-download and proxy credentials are redacted from the diagnostic log. The log can still contain URLs, file paths, and sizes; review it before sharing.",
+          "updates": "Updates: Settings → About can check for a newer release and open the release page. SPATE does not install an update silently."
+        }
+      },
+      "fix": {
+        "title": "Fix problems",
+        "lead": "Most failures are the engine still starting, a file in the way, a server refusing the request, or a torrent without peers. Read the row error first, then the log.",
+        "bullets": {
+          "offline": "Engine offline: the sidebar engine card shows Starting or Offline. If a banner offers Retry, use it. The terminal icon on the engine card opens the diagnostic log.",
+          "exists": "File already exists: when a failed row offers Delete the existing file and retry, that removes the file and retries. You can also choose a different Save to folder and add the link again. The New download preflight offers Replace for existing files.",
+          "failed": "Failed download: check the row message. A link may have expired, the disk may be full, or a permission or authentication check may have failed. Fix the cause and use Retry; for authentication, add the link again with credentials under Advanced options.",
+          "torrent": "Stuck torrent: zero seeders can mean no peers are available. Check that the tracker and network are reachable; a proxy covers trackers but peers still connect directly. If a torrent is seeding, it is complete and uploading, not stuck.",
+          "watch": "Watch folder not adding: make sure a folder is selected, the extension is .torrent, .metalink, or .meta4, and the file has finished being written. If a file was rejected, change or replace it so SPATE sees a new version and tries again.",
+          "log": "Diagnostic log: open it from the terminal icon on the engine card or from Settings → About → Open diagnostic log. Copy all or a selection; the log may contain URLs and file paths."
+        }
+      },
+      "shortcuts": {
+        "title": "Keyboard shortcuts",
+        "lead": "Shortcuts work when no dialog is open."
+      }
     }
   },
   "update": {
@@ -447,7 +564,8 @@
     "title": "Keyboard shortcuts",
     "newDownload": "New download",
     "search": "Search downloads",
-    "settings": "Open settings"
+    "settings": "Open settings",
+    "guide": "Open the user guide"
   },
   "removePartial": {
     "title": "Remove active download?",

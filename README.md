@@ -64,6 +64,9 @@ the AppImage.
 - **A considerate desktop app.** Light, dark, and system themes; tray support (or an explicit
   fallback when the desktop has no tray); notifications; clipboard monitoring; keyboard
   shortcuts; and a diagnostic log for real support questions.
+- **A guide inside the app.** Press F1 or open Guide from the sidebar for a bilingual
+  walkthrough of adding links, choosing torrent files, shaping the queue, tuning speed and
+  seeding, working with the network settings, and fixing stuck transfers.
 - **A queue you can shape.** Editable category folders, queue reordering, and a clear
   confirmation before removing partial data. The app tells you what stays on disk and can
   delete the downloaded files too.

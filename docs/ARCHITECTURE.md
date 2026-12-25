@@ -130,6 +130,11 @@ All interface text lives in `src/locales/en.json` and `src/locales/ar.json`; the
 website uses `site/i18n/en.json` and `site/i18n/ar.json`. The test suite enforces
 locale parity, source rules, and keyboard/accessibility behavior.
 
+The in-app guide is a renderer page (`GuidePage.tsx`, with section metadata in
+`guide.ts`). All prose lives in the two locale files, so the Arabic guide uses
+the same mirrored layout as the rest of the app. The sidebar, the empty
+downloads state, Settings → About, and F1 all open it.
+
 ## Related documents
 
 - [Testing](TESTING.md)

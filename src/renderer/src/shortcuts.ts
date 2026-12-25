@@ -1,4 +1,6 @@
-export type ShortcutAction = 'new-download' | 'search' | 'settings'
+import type { Page } from './types'
+
+export type ShortcutAction = 'new-download' | 'search' | 'settings' | 'guide'
 
 export interface ShortcutEvent {
   ctrlKey: boolean
@@ -10,7 +12,7 @@ export interface ShortcutEvent {
 }
 
 export interface ShortcutContext {
-  page: 'downloads' | 'settings'
+  page: Page
   engineReady: boolean
   modalOpen: boolean
 }
@@ -24,6 +26,7 @@ export function shortcutAction(
   context: ShortcutContext
 ): ShortcutAction | null {
   if (context.modalOpen || event.altKey || event.shiftKey || event.repeat) return null
+  if (event.code === 'F1' && !event.ctrlKey && !event.metaKey) return 'guide'
   if (!event.ctrlKey && !event.metaKey) return null
   if (event.code === 'KeyN') return context.engineReady ? 'new-download' : null
   if (event.code === 'KeyF') return context.page === 'downloads' ? 'search' : null

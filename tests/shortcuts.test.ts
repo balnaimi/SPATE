@@ -36,6 +36,14 @@ describe('shortcutAction', () => {
     expect(shortcutAction(event('Comma'), { ...base, page: 'settings' })).toBe('settings')
   })
 
+  it('opens the guide with F1 unless a dialog is open', () => {
+    const f1 = event('F1', { ctrlKey: false, metaKey: false })
+    expect(shortcutAction(f1, base)).toBe('guide')
+    expect(shortcutAction(f1, { ...base, page: 'settings' })).toBe('guide')
+    expect(shortcutAction(f1, { ...base, modalOpen: true })).toBeNull()
+    expect(shortcutAction(event('F1'), base)).toBeNull()
+  })
+
   it('ignores shortcuts in modals, with modifiers, and without Ctrl/Meta', () => {
     expect(shortcutAction(event('KeyN'), { ...base, modalOpen: true })).toBeNull()
     expect(shortcutAction(event('KeyN', { altKey: true }), base)).toBeNull()

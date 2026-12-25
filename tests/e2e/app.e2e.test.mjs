@@ -450,6 +450,14 @@ after(async () => {
   if (home) rmSync(home, { recursive: true, force: true })
 })
 
+test('opens the user guide from the empty downloads screen', async () => {
+  await page.getByRole('button', { name: 'Open the guide' }).click()
+  await page.getByRole('heading', { name: 'User guide', level: 1 }).waitFor()
+  await page.getByRole('navigation', { name: 'On this page' }).waitFor()
+  await page.getByRole('button', { name: 'Downloads', exact: true }).click()
+  await page.getByRole('button', { name: 'Add your first download' }).waitFor()
+})
+
 test('downloads a file, retries a failed HTTP link, and saves both', async () => {
   const helloUrl = `http://127.0.0.1:${port}/${helloName}`
   await addDownload(helloUrl)
@@ -594,7 +602,7 @@ test('has no automated accessibility violations in the main regression screens',
   await logDialog.getByRole('button', { name: 'Close' }).click()
   await logDialog.waitFor({ state: 'hidden' })
 
-  await page.getByRole('button', { name: 'Downloads' }).click()
+  await page.getByRole('button', { name: 'Downloads', exact: true }).click()
   await page.getByRole('button', { name: 'New download' }).click()
   const addDialog = page.getByRole('dialog')
   await addDialog.waitFor()
@@ -602,6 +610,58 @@ test('has no automated accessibility violations in the main regression screens',
   await audit(page, 'dark add dialog and advanced options')
   await addDialog.getByRole('button', { name: 'Close' }).click()
   await addDialog.waitFor({ state: 'hidden' })
+})
+
+test('offers a translated, accessible in-app guide with working navigation', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: 'Downloads', exact: true }).click()
+  await page.keyboard.press('F1')
+  await page.getByRole('heading', { name: 'User guide', level: 1 }).waitFor()
+  await page
+    .getByRole('heading', { name: 'Your first download in three steps.', level: 2 })
+    .waitFor()
+  await page.getByRole('navigation', { name: 'On this page' }).waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr')
+
+  await setEffectiveTheme('light')
+  await audit(page, 'light user guide')
+
+  await page.getByRole('button', { name: 'Start a download' }).click()
+  await page.getByRole('dialog').waitFor()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+
+  await page.getByRole('button', { name: 'Fix problems' }).click()
+  await page.waitForFunction(
+    () => {
+      const section = document.getElementById('guide-fix')
+      const box = section?.getBoundingClientRect()
+      return Boolean(box && box.top >= 0 && box.top < 500)
+    },
+    undefined,
+    { timeout: 5000 }
+  )
+
+  await page.locator('.sidebar-preferences .segmented button').nth(1).click()
+  await page
+    .getByRole('heading', {
+      name: '\u062f\u0644\u064a\u0644 \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645',
+      level: 1
+    })
+    .waitFor()
+  await page
+    .getByRole('heading', {
+      name: '\u0623\u0648\u0644 \u062a\u0646\u0632\u064a\u0644 \u0644\u0643 \u0641\u064a \u062b\u0644\u0627\u062b \u062e\u0637\u0648\u0627\u062a.',
+      level: 2
+    })
+    .waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl')
+  await audit(page, 'light user guide in Arabic')
+
+  await page.locator('.sidebar-preferences .segmented button').nth(0).click()
+  await page.getByRole('heading', { name: 'User guide', level: 1 }).waitFor()
+  await setEffectiveTheme('dark')
+  await audit(page, 'dark user guide')
 })
 
 test('renders the website accessibly with a working mobile navigation menu', async () => {

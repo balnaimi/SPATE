@@ -32,6 +32,7 @@ interface SettingsPageProps {
   onCheckUpdates: () => void
   checkingUpdate: boolean
   onShowLog: () => void
+  onShowGuide: () => void
   onDirtyChange: (dirty: boolean) => void
   notify: (message: string, kind?: ToastKind) => void
 }
@@ -97,6 +98,7 @@ export default function SettingsPage({
   onCheckUpdates,
   checkingUpdate,
   onShowLog,
+  onShowGuide,
   onDirtyChange,
   notify
 }: SettingsPageProps) {
@@ -875,6 +877,10 @@ export default function SettingsPage({
                 <Terminal size={15} />
                 {t('settings.about.log')}
               </button>
+              <button type="button" className="button button-secondary" onClick={onShowGuide}>
+                <BookOpen size={15} />
+                {t('settings.about.guide')}
+              </button>
               <button
                 type="button"
                 className="button button-secondary"
@@ -888,7 +894,7 @@ export default function SettingsPage({
                 className="button button-secondary"
                 onClick={() => void openExternal(WEBSITE_URL)}
               >
-                <BookOpen size={15} />
+                <Globe size={15} />
                 {t('settings.about.website')}
               </button>
             </div>
@@ -903,7 +909,7 @@ export default function SettingsPage({
             <div className="info-list">
               <div className="info-row">
                 <span>{t('shortcuts.newDownload')}</span>
-                <span className="shortcut-keys">
+                <span className="shortcut-keys" dir="ltr">
                   <kbd>Ctrl</kbd>
                   <span>+</span>
                   <kbd>N</kbd>
@@ -911,7 +917,7 @@ export default function SettingsPage({
               </div>
               <div className="info-row">
                 <span>{t('shortcuts.search')}</span>
-                <span className="shortcut-keys">
+                <span className="shortcut-keys" dir="ltr">
                   <kbd>Ctrl</kbd>
                   <span>+</span>
                   <kbd>F</kbd>
@@ -919,10 +925,16 @@ export default function SettingsPage({
               </div>
               <div className="info-row">
                 <span>{t('shortcuts.settings')}</span>
-                <span className="shortcut-keys">
+                <span className="shortcut-keys" dir="ltr">
                   <kbd>Ctrl</kbd>
                   <span>+</span>
                   <kbd>,</kbd>
+                </span>
+              </div>
+              <div className="info-row">
+                <span>{t('shortcuts.guide')}</span>
+                <span className="shortcut-keys" dir="ltr">
+                  <kbd>F1</kbd>
                 </span>
               </div>
             </div>

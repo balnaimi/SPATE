@@ -46,6 +46,7 @@ const baseSettings: Settings = {
 
 let settingsSet: ReturnType<typeof vi.fn>
 let onDirtyChange: Mock<(dirty: boolean) => void>
+let onShowGuide: Mock<() => void>
 let notify: Mock<(message: string, kind?: ToastKind) => void>
 
 function state(trayAvailable: boolean): AppState {
@@ -60,6 +61,7 @@ function renderPage(trayAvailable = true): void {
       onCheckUpdates={vi.fn()}
       checkingUpdate={false}
       onShowLog={vi.fn()}
+      onShowGuide={onShowGuide}
       onDirtyChange={onDirtyChange}
       notify={notify}
     />
@@ -72,12 +74,16 @@ beforeAll(async () => {
 
 beforeEach(() => {
   onDirtyChange = vi.fn()
+  onShowGuide = vi.fn()
   notify = vi.fn()
   settingsSet = vi.fn(async (patch: Partial<Settings>) => ({ ...baseSettings, ...patch }))
   Object.defineProperty(window, 'api', {
     configurable: true,
     writable: true,
-    value: { settings: { set: settingsSet } } as unknown as Api
+    value: {
+      settings: { set: settingsSet },
+      rpc: { call: vi.fn(async () => ({ version: '1.37.0' })) }
+    } as unknown as Api
   })
 })
 
@@ -163,6 +169,14 @@ describe('SettingsPage categories and tray fallback', () => {
     await waitFor(() => expect(settingsSet).toHaveBeenCalled())
     const saved = settingsSet.mock.calls[0][0] as Partial<Settings>
     expect(saved.seedRatio).toBe(1.5)
+  })
+
+  it('opens the in-app guide from the About tab', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'About' }))
+    await screen.findByRole('heading', { name: 'About SPATE' })
+    fireEvent.click(screen.getByRole('button', { name: 'User guide' }))
+    expect(onShowGuide).toHaveBeenCalledTimes(1)
   })
 
   it('disables tray-only settings when no tray is available', () => {

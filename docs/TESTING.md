@@ -48,10 +48,13 @@ runtime and the real aria2 engine. It covers:
   by the test server;
 - the clipboard toast action and the absence of implicit clipboard prefill;
 - completed/failed history surviving an application restart;
-- axe accessibility checks on the downloads list, settings (including the
-  unsaved indicator, Speed, Network, and Schedule), the torrent-files dialog,
-  log dialog, Add dialog, and the website in light/dark and English/Arabic modes,
-  including the mobile navigation menu.
+- the in-app guide opening from the empty state, its contents navigation, its
+  quick actions, and English/Arabic RTL switching via F1;
+- axe accessibility checks on the downloads list, the user guide in both
+  languages and themes, settings (including the unsaved indicator, Speed,
+  Network, and Schedule), the torrent-files dialog, log dialog, Add dialog, and
+  the website in light/dark and English/Arabic modes, including the mobile
+  navigation menu.
 
 The suite stores its state in a temporary HOME/XDG profile, runs its own local
 HTTP server, and restores the system clipboard when it finishes. It builds the
