@@ -16,6 +16,8 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-25
+
 ### Added
 
 - Add an in-app user guide, reachable from the sidebar, the empty downloads
