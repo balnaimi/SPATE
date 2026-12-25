@@ -69,6 +69,29 @@ export interface UpdateInfo {
   sourceUrl: string
 }
 
+export type UpdateDownloadPhase =
+  'checksum' | 'downloading' | 'verifying' | 'done' | 'error' | 'cancelled'
+
+export interface UpdateDownloadState {
+  version: string
+  phase: UpdateDownloadPhase
+  received: number
+  total: number
+  percent: number
+  fileName?: string
+  path?: string
+  error?: string
+  alreadyDownloaded?: boolean
+}
+
+export interface UpdateDownloadResult {
+  ok: boolean
+  path?: string
+  fileName?: string
+  alreadyDownloaded?: boolean
+  error?: string
+}
+
 export interface BtInfo {
   info?: { name?: string }
   infoHash?: string

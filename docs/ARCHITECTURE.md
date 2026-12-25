@@ -63,8 +63,13 @@ reaches aria2 or the file system.
 - **Torrent files** (`TorrentFilesDialog.tsx`): reads the live file list with
   `aria2.getFiles` and changes the selection with the narrowly allowlisted
   `aria2.changeOption` (`select-file` only).
-- **Updates** (`updates.ts`): network failures propagate to the renderer. A
-  failed check is shown as a failure instead of "you are up to date".
+- **Updates** (`updates.ts`, `updateDownload.ts`): network failures propagate to the
+  renderer. A failed check is shown as a failure instead of "you are up to date".
+  The downloader accepts only the exact AppImage and checksum paths for the
+  advertised version in this repository, follows redirects only to GitHub release
+  hosts, streams progress, supports cancellation, and verifies SHA-256 before
+  saving an executable copy under `Downloads/SPATE Updates`. Nothing is installed
+  or launched automatically.
 
 ## Download flow
 

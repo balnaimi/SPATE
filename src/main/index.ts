@@ -9,6 +9,7 @@ import { SpeedScheduler } from './scheduler'
 import { WatchFolder } from './watchFolder'
 import { tr } from './locale'
 import { checkForUpdates } from './updates'
+import { updateDownloader } from './updateDownload'
 import { setDataDir } from './paths'
 import { isPathInside } from './validate'
 import { initLogger, log } from './logger'
@@ -497,7 +498,8 @@ if (!gotLock) {
         trayAvailable: tray.isAvailable(),
         setSettingsDirty: (dirty) => {
           settingsDirty = dirty
-        }
+        },
+        sendToRenderer
       })
 
       createWindow()
@@ -553,6 +555,7 @@ if (!gotLock) {
   })
 
   app.on('will-quit', (e) => {
+    updateDownloader.cancel()
     if (quitStarted || !aria2) return
     quitStarted = true
     e.preventDefault()

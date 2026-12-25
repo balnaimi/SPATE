@@ -67,6 +67,10 @@ the AppImage.
 - **A guide inside the app.** Press F1 or open Guide from the sidebar for a bilingual
   walkthrough of adding links, choosing torrent files, shaping the queue, tuning speed and
   seeding, working with the network settings, and fixing stuck transfers.
+- **Updates without a browser.** SPATE checks GitHub at startup and every six hours, and
+  Settings → About can check now. When a release is available, it downloads the new AppImage
+  inside the app with progress and cancellation, verifies its SHA-256 checksum, and saves it
+  under Downloads for you to run.
 - **A queue you can shape.** Editable category folders, queue reordering, and a clear
   confirmation before removing partial data. The app tells you what stays on disk and can
   delete the downloaded files too.

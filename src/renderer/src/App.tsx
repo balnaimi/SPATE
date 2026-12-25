@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AppState, Language, ThemePreference, UpdateInfo } from '../../shared/types'
+import type {
+  AppState,
+  Language,
+  ThemePreference,
+  UpdateDownloadState,
+  UpdateInfo
+} from '../../shared/types'
 import type { Page } from './types'
 import { useDownloads } from './downloads'
 import { getErrorMessage } from './lib'
@@ -55,7 +61,10 @@ export default function App() {
   const [showOfflineBanner, setShowOfflineBanner] = useState(false)
   const [toast, setToast] = useState<ToastData | null>(null)
   const toastTimer = useRef<number | null>(null)
+  const pageScrollRef = useRef<HTMLDivElement>(null)
+  const updateDownloadBusy = useRef(false)
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
+  const [updateDownload, setUpdateDownload] = useState<UpdateDownloadState | null>(null)
   const [dismissedUpdate, setDismissedUpdate] = useState<string>(() => readDismissedUpdate())
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [addPrefill, setAddPrefill] = useState('')
@@ -101,6 +110,64 @@ export default function App() {
       )
     },
     [clearToastTimer]
+  )
+
+  const startUpdateDownload = useCallback(
+    async (info: UpdateInfo): Promise<void> => {
+      if (updateDownloadBusy.current) return
+      updateDownloadBusy.current = true
+      closeToast()
+      setDismissedUpdate('')
+      try {
+        localStorage.removeItem(UPDATE_DISMISS_KEY)
+      } catch {
+        /* storage unavailable */
+      }
+      pageScrollRef.current?.scrollTo({ top: 0 })
+      setUpdateDownload({
+        version: info.latestVersion,
+        phase: 'checksum',
+        received: 0,
+        total: 0,
+        percent: 0
+      })
+      try {
+        const result = await window.api.update.download(info)
+        if (result.ok) {
+          setUpdateDownload({
+            version: info.latestVersion,
+            phase: 'done',
+            received: 0,
+            total: 0,
+            percent: 100,
+            path: result.path,
+            fileName: result.fileName,
+            alreadyDownloaded: result.alreadyDownloaded
+          })
+        } else {
+          setUpdateDownload({
+            version: info.latestVersion,
+            phase: result.error === 'cancelled' ? 'cancelled' : 'error',
+            received: 0,
+            total: 0,
+            percent: 0,
+            error: result.error
+          })
+        }
+      } catch (downloadError) {
+        setUpdateDownload({
+          version: info.latestVersion,
+          phase: 'error',
+          received: 0,
+          total: 0,
+          percent: 0,
+          error: getErrorMessage(downloadError)
+        })
+      } finally {
+        updateDownloadBusy.current = false
+      }
+    },
+    [closeToast]
   )
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -153,7 +220,10 @@ export default function App() {
             } catch {
               /* storage unavailable */
             }
-            notify(t('update.available', { version: info.latestVersion }), 'info')
+            notify(t('update.available', { version: info.latestVersion }), 'info', {
+              label: t('update.download'),
+              onAction: () => void startUpdateDownload(info)
+            })
           } else {
             notify(t('update.upToDate'), 'success')
           }
@@ -164,11 +234,12 @@ export default function App() {
         setCheckingUpdate(false)
       }
     },
-    [notify, t]
+    [notify, startUpdateDownload, t]
   )
 
   const dismissUpdate = useCallback((): void => {
     if (!update) return
+    setUpdateDownload(null)
     setDismissedUpdate(update.latestVersion)
     try {
       localStorage.setItem(UPDATE_DISMISS_KEY, update.latestVersion)
@@ -177,17 +248,22 @@ export default function App() {
     }
   }, [update])
 
-  const downloadUpdate = useCallback(async (): Promise<void> => {
-    if (!update) return
-    const target = update.url || update.sourceUrl
-    if (!target) return
+  const cancelUpdate = useCallback(async (): Promise<void> => {
     try {
-      const opened = await window.api.shell.openExternal(target)
-      if (!opened) notify(t('errors.generic'), 'error')
-    } catch (openError) {
-      notify(getErrorMessage(openError), 'error')
+      await window.api.update.cancel()
+    } catch {
+      /* the active download call reports its own result */
     }
-  }, [notify, t, update])
+  }, [])
+
+  const revealUpdate = useCallback(async (): Promise<void> => {
+    try {
+      const revealed = await window.api.update.reveal()
+      if (!revealed) notify(t('update.revealFailed'), 'error')
+    } catch (revealError) {
+      notify(getErrorMessage(revealError), 'error')
+    }
+  }, [notify, t])
 
   const changeLanguage = useCallback(
     async (next: Language): Promise<void> => {
@@ -273,6 +349,10 @@ export default function App() {
       const info = payload as UpdateInfo
       setUpdate(info.hasUpdate ? info : null)
     })
+    const offUpdateProgress = window.api.on('update:progress', (payload) => {
+      const next = payload as UpdateDownloadState | null
+      if (next && typeof next.version === 'string') setUpdateDownload(next)
+    })
     const offClipboard = window.api.on('clipboard:url', (payload) => {
       const url = typeof payload === 'string' ? payload : ''
       if (!url) return
@@ -310,12 +390,20 @@ export default function App() {
       offReady()
       offExit()
       offUpdate()
+      offUpdateProgress()
       offClipboard()
       offError()
       offNotice()
       window.clearInterval(timer)
     }
   }, [notify, openAdd, t])
+
+  useEffect(() => {
+    if (!update) setUpdateDownload(null)
+    else if (updateDownload && updateDownload.version !== update.latestVersion) {
+      setUpdateDownload(null)
+    }
+  }, [update, updateDownload])
 
   useEffect(() => () => clearToastTimer(), [clearToastTimer])
 
@@ -420,7 +508,7 @@ export default function App() {
           onNewDownload={() => openAdd()}
         />
 
-        <div className="page-scroll">
+        <div className="page-scroll" ref={pageScrollRef}>
           {offlineBanner && (
             <EngineBanner
               message={engine.message}
@@ -431,7 +519,10 @@ export default function App() {
           {update && updateVisible && (
             <UpdateBanner
               update={update}
-              onDownload={() => void downloadUpdate()}
+              state={updateDownload?.version === update.latestVersion ? updateDownload : null}
+              onDownload={() => void startUpdateDownload(update)}
+              onCancel={() => void cancelUpdate()}
+              onReveal={() => void revealUpdate()}
               onDismiss={dismissUpdate}
             />
           )}

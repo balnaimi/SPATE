@@ -8,8 +8,9 @@ npm run test:coverage
 ```
 
 `npm test` runs the Vitest suite: logic helpers, the settings store, IPC and
-engine RPC integration, React hook tests in jsdom, locale/source rules, and the
-website's static tests. `npm run test:coverage` uses the configured coverage
+engine RPC integration, React hook tests in jsdom, the updater's trust,
+redirect, checksum, cancellation, and progress tests, locale/source rules, and
+the website's static tests. `npm run test:coverage` uses the configured coverage
 floors.
 
 The aria2 integration tests need a real engine. If `resources/aria2c` exists, or
@@ -50,6 +51,8 @@ runtime and the real aria2 engine. It covers:
 - completed/failed history surviving an application restart;
 - the in-app guide opening from the empty state, its contents navigation, its
   quick actions, and English/Arabic RTL switching via F1;
+- checking for an update with a mocked release, downloading the AppImage inside the
+  app, verifying its checksum, and finding it in `Downloads/SPATE Updates`;
 - axe accessibility checks on the downloads list, the user guide in both
   languages and themes, settings (including the unsaved indicator, Speed,
   Network, and Schedule), the torrent-files dialog, log dialog, Add dialog, and

@@ -5,6 +5,7 @@ import {
   isTrustedAssetUrl,
   isTrustedPageUrl,
   latestReleaseInfo,
+  trustedUpdateAssets,
   selectReleaseAssets
 } from '../src/main/version'
 
@@ -128,5 +129,39 @@ describe('latestReleaseInfo', () => {
       }
     ])
     expect(info?.sourceUrl).toBe('https://github.com/balnaimi/SPATE/releases/tag/v1.0.1')
+  })
+})
+
+describe('trustedUpdateAssets', () => {
+  const sha = GOOD_ASSET + '.sha256'
+
+  it('accepts the exact AppImage and checksum paths for the advertised version', () => {
+    expect(trustedUpdateAssets('1.2.0', GOOD_ASSET, sha)).toBe(true)
+    expect(
+      trustedUpdateAssets(
+        '1.2.0',
+        'https://github.com/balnaimi/SPATE/releases/download/1.2.0/spate-1.2.0.AppImage',
+        'https://github.com/balnaimi/SPATE/releases/download/1.2.0/spate-1.2.0.AppImage.sha256'
+      )
+    ).toBe(true)
+  })
+
+  it('rejects a version/asset mismatch or another repository', () => {
+    expect(trustedUpdateAssets('1.3.0', GOOD_ASSET, sha)).toBe(false)
+    expect(
+      trustedUpdateAssets(
+        '1.2.0',
+        'https://github.com/other/repo/releases/download/v1.2.0/spate-1.2.0.AppImage',
+        'https://github.com/other/repo/releases/download/v1.2.0/spate-1.2.0.AppImage.sha256'
+      )
+    ).toBe(false)
+    expect(trustedUpdateAssets('1.2.0', GOOD_ASSET, GOOD_ASSET)).toBe(false)
+  })
+
+  it('rejects unsafe version strings and non-asset URLs', () => {
+    expect(trustedUpdateAssets('../1.2.0', GOOD_ASSET, sha)).toBe(false)
+    expect(trustedUpdateAssets('1.2.0', 'https://github.com/balnaimi/SPATE/releases', sha)).toBe(
+      false
+    )
   })
 })

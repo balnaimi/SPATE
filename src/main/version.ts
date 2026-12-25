@@ -77,6 +77,30 @@ interface ReleaseAsset {
   browser_download_url?: string
 }
 
+/**
+ * The in-app downloader only accepts the exact AppImage and checksum paths for
+ * the advertised version. Checking the version name as well as the repository
+ * stops a caller from pairing a newer version label with an older release.
+ */
+export function trustedUpdateAssets(version: string, url: unknown, sha256Url: unknown): boolean {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) return false
+  const assetName = `spate-${version}.AppImage`
+  const matches = (raw: unknown, expectedName: string): boolean => {
+    if (!isTrustedAssetUrl(raw)) return false
+    const parts = new URL(raw as string).pathname.split('/').filter(Boolean)
+    if (parts.length !== 6) return false
+    const [owner, repo, releases, download, tag, name] = parts
+    return (
+      `${owner}/${repo}` === UPDATE_REPO &&
+      releases === 'releases' &&
+      download === 'download' &&
+      (tag === version || tag === `v${version}`) &&
+      name === expectedName
+    )
+  }
+  return matches(url, assetName) && matches(sha256Url, `${assetName}.sha256`)
+}
+
 /** Find the AppImage (and its checksum) for an exact version, by asset name. */
 export function selectReleaseAssets(
   assets: ReleaseAsset[] | undefined,

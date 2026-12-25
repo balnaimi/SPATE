@@ -1,11 +1,18 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AppState, Settings, UpdateInfo, ProbeResult } from '../shared/types'
+import type {
+  AppState,
+  Settings,
+  UpdateInfo,
+  UpdateDownloadResult,
+  ProbeResult
+} from '../shared/types'
 
 const EVENTS = [
   'aria2:event',
   'aria2:ready',
   'aria2:exit',
   'update:result',
+  'update:progress',
   'clipboard:url',
   'app:error',
   'app:notice'
@@ -38,7 +45,11 @@ const api = {
   },
 
   update: {
-    check: (): Promise<UpdateInfo> => ipcRenderer.invoke('update:check')
+    check: (): Promise<UpdateInfo> => ipcRenderer.invoke('update:check'),
+    download: (info: UpdateInfo): Promise<UpdateDownloadResult> =>
+      ipcRenderer.invoke('update:download', info),
+    cancel: (): Promise<boolean> => ipcRenderer.invoke('update:cancel'),
+    reveal: (): Promise<boolean> => ipcRenderer.invoke('update:reveal')
   },
 
   probe: {

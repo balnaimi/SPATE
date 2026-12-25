@@ -664,6 +664,100 @@ test('offers a translated, accessible in-app guide with working navigation', asy
   await audit(page, 'dark user guide')
 })
 
+test('checks for a newer release and downloads it in-app with a verified checksum', async () => {
+  const updateVersion = '99.0.0'
+  const downloadsPath = await app.evaluate(({ app }) => app.getPath('downloads'))
+  const updateDir = join(downloadsPath, 'SPATE Updates')
+  const updateFile = join(updateDir, `spate-${updateVersion}.AppImage`)
+  rmSync(updateDir, { recursive: true, force: true })
+
+  const updateBody = Buffer.from(`update fixture ${token}\n`.repeat(512))
+  const updateHash = createHash('sha256').update(updateBody).digest('hex')
+  const assetUrl = `https://github.com/balnaimi/SPATE/releases/download/v${updateVersion}/spate-${updateVersion}.AppImage`
+  const shaUrl = `${assetUrl}.sha256`
+  const fixture = {
+    version: updateVersion,
+    apiUrl: 'https://api.github.com/repos/balnaimi/SPATE/releases?per_page=30',
+    assetUrl,
+    shaUrl,
+    bodyBase64: updateBody.toString('base64'),
+    shaText: `${updateHash}  spate-${updateVersion}.AppImage\n`
+  }
+
+  await app.evaluate(async (_electron, payload) => {
+    const original = globalThis.fetch
+    globalThis.__spateOriginalFetch = original
+    const body = Buffer.from(payload.bodyBase64, 'base64')
+    const release = [
+      {
+        tag_name: `v${payload.version}`,
+        name: `SPATE ${payload.version}`,
+        html_url: `https://github.com/balnaimi/SPATE/releases/tag/v${payload.version}`,
+        draft: false,
+        prerelease: false,
+        assets: [
+          {
+            name: `spate-${payload.version}.AppImage`,
+            browser_download_url: payload.assetUrl
+          },
+          {
+            name: `spate-${payload.version}.AppImage.sha256`,
+            browser_download_url: payload.shaUrl
+          }
+        ]
+      }
+    ]
+    globalThis.fetch = async (input, init) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+      if (url === payload.apiUrl) {
+        return new Response(JSON.stringify(release), {
+          status: 200,
+          headers: { 'content-type': 'application/json' }
+        })
+      }
+      if (url === payload.shaUrl) {
+        return new Response(payload.shaText, { status: 200 })
+      }
+      if (url === payload.assetUrl) {
+        return new Response(body, {
+          status: 200,
+          headers: { 'content-length': String(body.length) }
+        })
+      }
+      return original(input, init)
+    }
+  }, fixture)
+
+  try {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await page.getByRole('tab', { name: 'About' }).click()
+    await page.getByRole('button', { name: 'Check for updates' }).click()
+
+    const banner = page.locator('.banner-update')
+    await banner.getByText('SPATE 99.0.0 is available', { exact: true }).waitFor()
+    await audit(page, 'update available banner')
+
+    await banner.getByRole('button', { name: 'Download' }).click()
+    await banner.getByText('SPATE 99.0.0 is ready', { exact: true }).waitFor()
+    await audit(page, 'update ready banner')
+
+    assert.ok(existsSync(updateFile), `expected ${updateFile} to exist`)
+    assert.deepEqual(readFileSync(updateFile), updateBody)
+    assert.equal(createHash('sha256').update(readFileSync(updateFile)).digest('hex'), updateHash)
+    assert.equal(await banner.getByRole('button', { name: 'Open folder' }).isVisible(), true)
+  } finally {
+    await app.evaluate(() => {
+      if (globalThis.__spateOriginalFetch) {
+        globalThis.fetch = globalThis.__spateOriginalFetch
+        delete globalThis.__spateOriginalFetch
+      }
+    })
+  }
+
+  await page.locator('.banner-update').getByRole('button', { name: 'Later' }).click()
+})
+
 test('renders the website accessibly with a working mobile navigation menu', async () => {
   const siteUrl = `http://127.0.0.1:${port}/site/`
   const siteWindow = app.waitForEvent('window')

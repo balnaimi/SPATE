@@ -419,7 +419,7 @@
           "proxyLimit": "What is proxied: HTTP/HTTPS/FTP/SFTP downloads and HTTP tracker requests. aria2 does not proxy BitTorrent peer connections and does not support SOCKS for HTTP-family downloads; BitTorrent peers connect directly.",
           "identity": "User-Agent: the identity aria2 sends with HTTP(S) requests. Leave it empty for aria2's default.",
           "privacy": "Privacy: the local engine listens on loopback only and is protected by a per-install secret. Per-download and proxy credentials are redacted from the diagnostic log. The log can still contain URLs, file paths, and sizes; review it before sharing.",
-          "updates": "Updates: Settings → About can check for a newer release and open the release page. SPATE does not install an update silently."
+          "updates": "Updates: SPATE checks automatically at startup and every six hours, or use Settings → About to check now. When a release is available, Download fetches the AppImage inside SPATE, verifies its SHA-256 checksum, and saves it in the SPATE Updates folder under Downloads. SPATE does not install or restart automatically; close it and run the new AppImage."
         }
       },
       "fix": {
@@ -442,11 +442,38 @@
   },
   "update": {
     "available": "SPATE {{version}} is available",
-    "body": "A newer release is ready to download.",
+    "body": "Download it here; SPATE verifies the AppImage before saving it.",
     "download": "Download",
     "later": "Later",
+    "preparing": "Preparing the update…",
+    "downloading": "Downloading SPATE {{version}}",
+    "progress": "{{percent}}% — {{received}} of {{total}}",
+    "progressUnknown": "{{received}} downloaded",
+    "progressLabel": "Update download progress",
+    "verifying": "Verifying SHA-256 checksum…",
+    "ready": "SPATE {{version}} is ready",
+    "readyBody": "Downloaded and verified. Close SPATE and run the new AppImage from the folder.",
+    "already": "SPATE {{version}} is already downloaded",
+    "alreadyBody": "The verified update is already in the folder. Close SPATE and run the new AppImage.",
+    "failedTitle": "Update download failed",
+    "cancelledTitle": "Update download cancelled",
+    "cancelledBody": "You can download it again.",
+    "cancel": "Cancel download",
+    "openFolder": "Open folder",
+    "retry": "Try again",
+    "revealFailed": "Could not open the update folder.",
     "upToDate": "You are up to date.",
-    "failed": "Could not check for updates."
+    "failed": "Could not check for updates.",
+    "errors": {
+      "unavailable": "This release does not include a downloadable AppImage and checksum.",
+      "notNewer": "This update is not newer than the installed version.",
+      "untrusted": "The update download address is not trusted.",
+      "busy": "An update download is already running.",
+      "network": "The update could not be downloaded. Check your connection and try again.",
+      "checksum": "The downloaded update failed its checksum check and was discarded.",
+      "write": "The update could not be saved in Downloads. Check free space and permissions.",
+      "generic": "The update could not be downloaded."
+    }
   },
   "log": {
     "title": "Diagnostic log",

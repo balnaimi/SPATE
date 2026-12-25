@@ -29,6 +29,44 @@ describe('checkForUpdates', () => {
     await expect(checkForUpdates()).rejects.toThrow('HTTP 503')
   })
 
+  it('reports a newer trusted release and its assets', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          ({
+            ok: true,
+            json: async () => [
+              {
+                tag_name: 'v2.0.0',
+                name: 'SPATE 2.0.0',
+                html_url: 'https://github.com/balnaimi/SPATE/releases/tag/v2.0.0',
+                draft: false,
+                prerelease: false,
+                assets: [
+                  {
+                    name: 'spate-2.0.0.AppImage',
+                    browser_download_url:
+                      'https://github.com/balnaimi/SPATE/releases/download/v2.0.0/spate-2.0.0.AppImage'
+                  },
+                  {
+                    name: 'spate-2.0.0.AppImage.sha256',
+                    browser_download_url:
+                      'https://github.com/balnaimi/SPATE/releases/download/v2.0.0/spate-2.0.0.AppImage.sha256'
+                  }
+                ]
+              }
+            ]
+          }) as unknown as Response
+      )
+    )
+    const info = await checkForUpdates()
+    expect(info.hasUpdate).toBe(true)
+    expect(info.latestVersion).toBe('2.0.0')
+    expect(info.url).toContain('spate-2.0.0.AppImage')
+    expect(info.sha256Url).toContain('spate-2.0.0.AppImage.sha256')
+  })
+
   it('returns no update when the API has no published release', async () => {
     vi.stubGlobal(
       'fetch',

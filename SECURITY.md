@@ -5,8 +5,8 @@ file paths, and release metadata. Security reports are welcome.
 
 ## Supported versions
 
-Only the latest 1.x release receives security fixes. Please test against the most
-recent release before reporting a problem.
+Only the latest release receives security fixes. Please test against the most recent
+release before reporting a problem.
 
 ## Reporting a vulnerability
 
@@ -44,4 +44,7 @@ should also go to the relevant upstream project.
 - aria2 is reachable only on loopback and requires a local random secret.
 - The renderer is served under a strict content security policy.
 - Release links are accepted only from this repository's GitHub release paths.
+- Update AppImages are accepted only from this repository's release paths, must
+  match the published SHA-256 checksum, and are never installed or launched
+  automatically.
 - SPATE collects no telemetry and has no accounts or remote services of its own.

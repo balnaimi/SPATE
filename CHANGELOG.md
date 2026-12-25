@@ -16,6 +16,13 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Added
+
+- Add an in-app update downloader. Clicking Download now fetches the newer
+  AppImage inside SPATE with progress and cancellation, verifies its SHA-256
+  checksum, and saves it under `Downloads/SPATE Updates`. Manual update checks
+  also offer a Download action, and untrusted release URLs are rejected.
+
 ## [2.1.0] - 2026-12-25
 
 ### Added

@@ -1164,6 +1164,38 @@ input[type='search']::-webkit-search-cancel-button {
   color: var(--primary);
 }
 
+.update-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-inline-size: 540px;
+  margin-top: 5px;
+}
+
+.update-progress-track {
+  overflow: hidden;
+  block-size: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.update-progress-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.18s ease;
+}
+
+.update-progress-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
 .banner-actions {
   display: flex;
   gap: 8px;

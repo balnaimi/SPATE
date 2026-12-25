@@ -8,8 +8,9 @@ import {
 } from 'electron'
 import fs from 'fs'
 import path from 'path'
-import type { Settings } from '../shared/types'
+import type { Settings, UpdateInfo } from '../shared/types'
 import { checkForUpdates } from './updates'
+import { updateDownloader } from './updateDownload'
 import { probeConnections } from './probe'
 import { clearLog, log, logInfo, logPath, readLog } from './logger'
 import { tr } from './locale'
@@ -93,6 +94,7 @@ interface Ctx {
   refreshTrayMenu: () => void
   trayAvailable: boolean
   setSettingsDirty: (dirty: boolean) => void
+  sendToRenderer: (channel: string, payload: unknown) => void
 }
 
 export function registerIpc(ctx: Ctx): void {
@@ -104,7 +106,8 @@ export function registerIpc(ctx: Ctx): void {
     restartEngine,
     refreshTrayMenu,
     trayAvailable,
-    setSettingsDirty
+    setSettingsDirty,
+    sendToRenderer
   } = ctx
 
   /** Directories the user explicitly chose (or that are configured). */
@@ -271,6 +274,21 @@ export function registerIpc(ctx: Ctx): void {
   handle('probe:connections', (_e, url: string) => probeConnections(url))
 
   handle('update:check', () => checkForUpdates())
+  handle('update:download', (_e, info: UpdateInfo) =>
+    updateDownloader.download(info, (state) => sendToRenderer('update:progress', state))
+  )
+  handle('update:cancel', () => updateDownloader.cancel())
+  handle('update:reveal', () => {
+    const target = updateDownloader.lastPath()
+    if (!target) return false
+    try {
+      if (!fs.statSync(target).isFile()) return false
+    } catch {
+      return false
+    }
+    shell.showItemInFolder(target)
+    return true
+  })
 
   handle('shell:openExternal', async (_e, url: string) => {
     try {
