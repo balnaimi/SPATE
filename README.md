@@ -17,13 +17,14 @@
 
 SPATE is a desktop download manager for Linux that puts the full power of aria2 behind
 a clear, bilingual interface. English is the default; Arabic is one switch away, with a
-complete right-to-left layout.
+complete right-to-left layout. It is desktop-only: there is no Android, iOS, or
+browser-hosted app build.
 
 |               |                                                                     |
 | ------------- | ------------------------------------------------------------------- |
 | **Engine**    | Bundled aria2                                                       |
 | **Protocols** | HTTP, HTTPS, FTP, SFTP, BitTorrent, Metalink                        |
-| **Platform**  | Linux x86_64, AppImage                                              |
+| **Platform**  | Linux x86_64 desktop, AppImage                                      |
 | **Interface** | English (default), Arabic (RTL)                                     |
 | **License**   | GPL-3.0-or-later for SPATE; third-party notices in [NOTICE](NOTICE) |
 

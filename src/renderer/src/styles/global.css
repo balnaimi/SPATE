@@ -2165,35 +2165,6 @@ input[type='search']::-webkit-search-cancel-button {
   gap: 5px;
 }
 
-@media (max-width: 1120px) {
-  .guide-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .guide-toc {
-    position: static;
-  }
-
-  .guide-toc-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .guide-toc-button {
-    inline-size: auto;
-  }
-}
-
-@media (max-width: 980px) {
-  .guide-hero {
-    padding: 22px;
-  }
-
-  .guide-section {
-    padding: 18px;
-  }
-}
-
 /* --------------------------------------------------------------------------
    Settings
    -------------------------------------------------------------------------- */
@@ -3191,7 +3162,7 @@ input[type='search']::-webkit-search-cancel-button {
 }
 
 /* --------------------------------------------------------------------------
-   Animations and responsive adjustments
+   Animations and motion preferences
    -------------------------------------------------------------------------- */
 @keyframes spin {
   to {
@@ -3239,55 +3210,6 @@ input[type='search']::-webkit-search-cancel-button {
   }
   100% {
     transform: translateX(-310%);
-  }
-}
-
-@media (max-width: 1120px) {
-  .flow-summary {
-    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
-  }
-
-  .flow-chart {
-    display: none;
-  }
-
-  .flow-value {
-    font-size: 25px;
-  }
-
-  .flow-card,
-  .metric-card {
-    min-block-size: 130px;
-  }
-
-  .flow-card {
-    padding: 15px 16px;
-  }
-
-  .metric-card {
-    padding: 13px;
-  }
-
-  .metric-value {
-    font-size: 19px;
-  }
-}
-
-@media (max-width: 980px) {
-  .sidebar {
-    inline-size: 220px;
-  }
-
-  .topbar {
-    padding: 22px 24px 16px;
-  }
-
-  .page-scroll {
-    padding: 0 24px 28px;
-  }
-
-  .topbar h1 {
-    font-size: 24px;
   }
 }
 

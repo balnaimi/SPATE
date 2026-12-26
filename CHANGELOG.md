@@ -16,6 +16,12 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Changed
+
+- Keep the Electron app explicitly desktop-only: remove narrow-window/mobile
+  layout breakpoints and the renderer viewport metadata, and enforce a 1120×620
+  minimum window. The separate promotional website remains responsive.
+
 ## [2.2.0] - 2026-12-25
 
 ### Added

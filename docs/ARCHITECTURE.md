@@ -129,6 +129,14 @@ reaches aria2 or the file system.
   embedded credentials is still part of the source URL and should be treated as
   sensitive local history data.
 
+## Desktop-only shell
+
+SPATE is an Electron desktop application. The renderer uses a fixed desktop
+layout: it has no narrow-window or touch breakpoints and no mobile viewport
+metadata, and the main window enforces a 1120×620 minimum size. There are no
+Android, iOS, or web-app build targets. The public website is a separate,
+responsive promotional surface and is not part of the Electron application.
+
 ## Localizable UI
 
 All interface text lives in `src/locales/en.json` and `src/locales/ar.json`; the

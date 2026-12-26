@@ -450,6 +450,16 @@ after(async () => {
   if (home) rmSync(home, { recursive: true, force: true })
 })
 
+test('enforces a desktop-sized minimum window', async () => {
+  const minimum = await app.evaluate(({ BrowserWindow }) => {
+    const win =
+      BrowserWindow.getAllWindows().find((candidate) => candidate.getTitle() === 'SPATE') ??
+      BrowserWindow.getAllWindows()[0]
+    return win ? win.getMinimumSize() : null
+  })
+  assert.deepEqual(minimum, [1120, 620])
+})
+
 test('opens the user guide from the empty downloads screen', async () => {
   await page.getByRole('button', { name: 'Open the guide' }).click()
   await page.getByRole('heading', { name: 'User guide', level: 1 }).waitFor()

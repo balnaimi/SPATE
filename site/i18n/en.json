@@ -85,7 +85,7 @@
     "body": "Grab the latest AppImage from GitHub Releases and run it on any modern x86_64 Linux desktop.",
     "latest": "Latest release",
     "panelTitle": "SPATE for Linux",
-    "platform": "Linux x86_64 · AppImage",
+    "platform": "Linux x86_64 desktop · AppImage",
     "primary": "Download AppImage",
     "checksum": "SHA-256 checksum",
     "notes": "Release notes",

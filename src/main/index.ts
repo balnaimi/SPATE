@@ -18,6 +18,8 @@ import { isMetadataTransfer, transferName } from '../shared/naming'
 
 const WIDTH = 1240
 const HEIGHT = 820
+const MIN_WIDTH = 1120
+const MIN_HEIGHT = 620
 /** Backoff between engine restarts, in ms (last value repeats). */
 const RESTART_BACKOFF = [3000, 6000, 12000, 24000, 60000]
 const MAX_RESTARTS = 5
@@ -47,8 +49,8 @@ function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: WIDTH,
     height: HEIGHT,
-    minWidth: 940,
-    minHeight: 620,
+    minWidth: MIN_WIDTH,
+    minHeight: MIN_HEIGHT,
     autoHideMenuBar: true,
     show: false,
     title: 'SPATE',
