@@ -16,6 +16,8 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-26
+
 ### Changed
 
 - Keep the Electron app explicitly desktop-only: remove narrow-window/mobile
