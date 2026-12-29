@@ -18,8 +18,10 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ### Changed
 
-- Clarify on the website and in the README that SPATE is built for personal use
-  and learning, while remaining open source under GPL-3.0-or-later.
+- Clarify on the website and in the README that SPATE is a personal learning
+  project built around the author's own needs, shared in case it helps someone
+  else, and not a general-purpose or commercial product. It remains open source
+  under GPL-3.0-or-later.
 
 ## [2.3.0] - 2026-12-26
 

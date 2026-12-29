@@ -20,8 +20,11 @@ a clear, bilingual interface. English is the default; Arabic is one switch away,
 complete right-to-left layout. It is desktop-only: there is no Android, iOS, or
 browser-hosted app build.
 
-> **Personal use and learning.** SPATE is built for personal use and learning. It is
-> open source under [GPL-3.0-or-later](LICENSE).
+> **A personal project, shared to learn.** SPATE is something I built for my own use
+> while learning to make software, and it follows my needs rather than a general
+> audience. I share it in case it is useful or helps someone learn; it is not a
+> commercial product, and it is not intended to cover everyone's workflow. The source
+> is open under [GPL-3.0-or-later](LICENSE).
 
 |               |                                                                     |
 | ------------- | ------------------------------------------------------------------- |
