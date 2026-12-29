@@ -16,6 +16,11 @@ bumps the version in `package.json`, and is published from a matching `vX.Y.Z` t
 
 ## [Unreleased]
 
+### Changed
+
+- Clarify on the website and in the README that SPATE is built for personal use
+  and learning, while remaining open source under GPL-3.0-or-later.
+
 ## [2.3.0] - 2026-12-26
 
 ### Changed
